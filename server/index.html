@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>指纹活体检测 · 演示系统</title>
+<style>
+  :root{
+    --navy:#1F3864; --gold:#C08A2E; --ink:#1c2430; --muted:#6b7785;
+    --line:#e5e9ef; --bg:#f5f7fa; --ok:#1a7f5a; --bad:#b23a48;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:"Microsoft YaHei","PingFang SC",system-ui,-apple-system,sans-serif;}
+  .wrap{max-width:880px;margin:0 auto;padding:32px 20px 60px}
+  header{display:flex;align-items:baseline;gap:12px;border-bottom:2px solid var(--navy);padding-bottom:14px}
+  header h1{font-size:22px;margin:0;color:var(--navy);letter-spacing:.5px}
+  header span{font-size:12px;color:var(--muted);letter-spacing:1.5px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:24px}
+  @media(max-width:760px){.grid{grid-template-columns:1fr}}
+  .card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:18px}
+  .card h2{font-size:13px;margin:0 0 12px;color:var(--navy);letter-spacing:1px}
+  .card h2::before{content:"";display:inline-block;width:3px;height:13px;background:var(--gold);
+                   margin-right:8px;vertical-align:-2px}
+  #drop{border:2px dashed #cfd8e3;border-radius:10px;padding:30px 16px;text-align:center;
+        cursor:pointer;transition:.18s;background:#fafbfd}
+  #drop:hover,#drop.on{border-color:var(--gold);background:#fffdf7}
+  #drop .big{font-size:15px;color:var(--navy);margin-bottom:6px}
+  #drop .sub{font-size:12px;color:var(--muted)}
+  #preview{max-width:100%;max-height:230px;border-radius:8px;display:none;margin:0 auto}
+  .verdict{margin-top:14px;padding:12px 14px;border-radius:8px;display:none}
+  .verdict.live{background:#eefaf4;border:1px solid #bfe8d6}
+  .verdict.fake{background:#fdf0f1;border:1px solid #f3c9ce}
+  .verdict .t{font-size:20px;font-weight:700}
+  .verdict.live .t{color:var(--ok)} .verdict.fake .t{color:var(--bad)}
+  .verdict .s{font-size:12px;color:var(--muted);margin-top:4px}
+  .row{display:flex;justify-content:space-between;font-size:13px;padding:7px 0;border-bottom:1px dashed var(--line)}
+  .row:last-child{border:0}
+  .row b{color:var(--navy)}
+  .bar{height:7px;background:#eef1f6;border-radius:4px;overflow:hidden;margin-top:5px}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--navy),#3f6cb0);width:0;transition:.5s}
+  .item{margin-bottom:12px}
+  .item .top{display:flex;justify-content:space-between;font-size:13px}
+  .item .top span:last-child{color:var(--muted);font-variant-numeric:tabular-nums}
+  .empty{color:#9aa5b1;font-size:13px;padding:26px 0;text-align:center}
+  footer{margin-top:26px;font-size:12px;color:var(--muted);line-height:1.9}
+  code{background:#eef1f6;padding:1px 6px;border-radius:4px;font-size:12px}
+  #status{font-size:12px;color:var(--muted);margin-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>指纹活体检测系统</h1>
+    <span>LIVENESS DETECTION DEMO</span>
+  </header>
+
+  <div class="grid">
+    <div class="card">
+      <h2>上传指纹图像</h2>
+      <div id="drop">
+        <div class="big">点击选择，或把图片拖进来</div>
+        <div class="sub">支持 JPG / PNG，单张不超过 10MB</div>
+      </div>
+      <input id="file" type="file" accept="image/*" hidden />
+      <img id="preview" alt="预览" />
+      <div id="status"></div>
+    </div>
+
+    <div class="card">
+      <h2>识别结果</h2>
+      <div id="empty" class="empty">上传一张指纹图，这里会显示活体判断与伪造材料类型</div>
+
+      <div id="verdict" class="verdict">
+        <div class="t" id="verdictText">—</div>
+        <div class="s" id="verdictSub"></div>
+      </div>
+
+      <div id="detail" style="display:none;margin-top:14px">
+        <div id="stageBox" style="display:none;margin-bottom:12px">
+          <div class="row"><span>第一级 · 活体检测</span><b id="stageText">—</b></div>
+          <div class="bar" style="height:9px"><i id="stageBar" style="width:0"></i></div>
+          <div class="row" style="border:0"><span style="color:var(--muted)">p(真人)</span>
+            <b id="pReal">—</b></div>
+        </div>
+        <div id="bars"></div>
+        <div class="row"><span>推理耗时</span><b id="ms">—</b></div>
+        <div class="row"><span>模型</span><b id="model">—</b></div>
+        <div class="row"><span>设备</span><b id="device">—</b></div>
+        <div class="row"><span>预处理</span><b id="augmode">—</b></div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    本页面为毕业设计演示系统：上传图片 → FastAPI 接收 → PyTorch 前向推理 → 返回类别与置信度。<br />
+    接口文档：<code>/docs</code>　健康检查：<code>/health</code>
+  </footer>
+</div>
+
+<script>
+const drop = document.getElementById('drop');
+const fileInput = document.getElementById('file');
+const preview = document.getElementById('preview');
+const statusEl = document.getElementById('status');
+const emptyEl = document.getElementById('empty');
+const verdictEl = document.getElementById('verdict');
+const verdictText = document.getElementById('verdictText');
+const verdictSub = document.getElementById('verdictSub');
+const detailEl = document.getElementById('detail');
+const barsEl = document.getElementById('bars');
+
+let modelInfo = null;
+
+fetch('/health').then(r => r.json()).then(info => {
+  modelInfo = info;
+  document.getElementById('model').textContent = info.model + ' · ' + info.params_m + 'M';
+  document.getElementById('device').textContent = info.device.toUpperCase();
+  document.getElementById('augmode').textContent = (info.aug_mode || 'finger') + ' (与训练一致)';
+  const badge = document.querySelector('header span');
+  if (badge && info.mode) {
+    badge.textContent = (info.mode === 'cascade' ? '两级级联 · ' : '扁平 8 类 · ') + 'LIVENESS DETECTION';
+  }
+}).catch(() => {});
+
+drop.addEventListener('click', () => fileInput.click());
+['dragenter','dragover'].forEach(e => drop.addEventListener(e, ev => {
+  ev.preventDefault(); drop.classList.add('on');
+}));
+['dragleave','drop'].forEach(e => drop.addEventListener(e, ev => {
+  ev.preventDefault(); drop.classList.remove('on');
+}));
+drop.addEventListener('drop', ev => {
+  const f = ev.dataTransfer.files[0];
+  if (f) handle(f);
+});
+fileInput.addEventListener('change', () => {
+  if (fileInput.files[0]) handle(fileInput.files[0]);
+});
+
+function handle(file){
+  if (!file.type.startsWith('image/')) { statusEl.textContent = '请选择图片文件'; return; }
+  preview.src = URL.createObjectURL(file);
+  preview.style.display = 'block';
+  statusEl.textContent = '推理中…';
+  emptyEl.style.display = 'none';
+
+  const fd = new FormData();
+  fd.append('file', file);
+  const t0 = performance.now();
+
+  fetch('/api/predict', { method: 'POST', body: fd })
+    .then(async r => {
+      if (!r.ok) throw new Error((await r.json()).detail || r.status);
+      return r.json();
+    })
+    .then(res => {
+      statusEl.textContent = res.filename + ' · ' + res.size[0] + '×' + res.size[1];
+      verdictEl.style.display = 'block';
+      verdictEl.className = 'verdict ' + (res.is_live ? 'live' : 'fake');
+      verdictText.textContent = res.is_live ? '真人活体 ✓' : '伪造指模 ✕';
+      verdictSub.textContent = res.is_live
+        ? '置信度 ' + (res.conf * 100).toFixed(2) + '%'
+        : '判定材料：' + res.pred_zh + '（置信度 ' + (res.conf * 100).toFixed(2) + '%）';
+
+      barsEl.innerHTML = res.topk.map(it => `
+        <div class="item">
+          <div class="top"><span>${it.name_zh}</span><span>${(it.prob*100).toFixed(2)}%</span></div>
+          <div class="bar"><i style="width:${(it.prob*100).toFixed(1)}%"></i></div>
+        </div>`).join('');
+
+      document.getElementById('ms').textContent = res.latency_ms + ' ms';
+      detailEl.style.display = 'block';
+
+      // 两级级联时展示第一级活体概率
+      const stageBox = document.getElementById('stageBox');
+      if (res.mode === 'cascade' && res.stage1) {
+        stageBox.style.display = 'block';
+        document.getElementById('stageText').textContent =
+          res.is_live ? '通过（判为真人）' : '拦截（判为伪造）';
+        document.getElementById('pReal').textContent =
+          (res.stage1.p_real * 100).toFixed(2) + '%';
+        const bar = document.getElementById('stageBar');
+        bar.style.width = (res.stage1.p_real * 100).toFixed(1) + '%';
+        bar.style.background = res.is_live
+          ? 'linear-gradient(90deg,#1a7f5a,#3fbf8f)'
+          : 'linear-gradient(90deg,#b23a48,#e0737f)';
+      } else {
+        stageBox.style.display = 'none';
+      }
+    })
+    .catch(err => {
+      statusEl.textContent = '失败：' + err.message;
+    });
+}
+</script>
+</body>
+</html>

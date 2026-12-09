@@ -1,0 +1,39 @@
+# 指纹活体检测 —— Python 依赖
+# ============================================================================
+# 推荐 Python 3.10 ~ 3.12
+#
+# 安装（GPU，CUDA 11.8，适配 RTX 30 系及以下驱动）：
+#   pip install torch==2.4.1 torchvision==0.19.1 \
+#       --index-url https://download.pytorch.org/whl/cu118
+#   pip install -r requirements.txt
+#
+# 只有 CPU 时：
+#   pip install torch==2.4.1 torchvision==0.19.1 \
+#       --index-url https://download.pytorch.org/whl/cpu
+#   pip install -r requirements.txt
+# ============================================================================
+
+# ---- 深度学习框架（版本与本项目实测环境一致，见 README「环境」）----
+torch>=2.4.1
+torchvision>=0.19.1
+
+# ---- 图像与数值 ----
+pillow>=10.4.0
+numpy>=1.26.0
+
+# ---- 评估与绘图（混淆矩阵 / 柱状图 / 指标表）----
+matplotlib>=3.9.0
+seaborn>=0.13.0
+pandas>=2.2.0
+scikit-learn>=1.5.0
+
+# ---- 演示服务（server/app.py，可省略，仅跑训练/评估时不需要）----
+fastapi>=0.110.0
+uvicorn[standard]>=0.29.0
+python-multipart>=0.0.9
+
+# ---- 数据集构建（可选：从 HuggingFace 镜像下载 LivDet）----
+# 仅用标准库 urllib，无需额外依赖
+
+# ---- 进度条 ----
+tqdm>=4.66.0

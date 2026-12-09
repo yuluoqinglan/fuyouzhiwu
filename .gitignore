@@ -1,0 +1,56 @@
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.ipynb_checkpoints/
+
+# ---- 虚拟环境 ----
+.venv/
+venv/
+env/
+ENV/
+
+# ---- 项目：模型权重与训练产物（体积大，不进仓库）----
+runs/
+*.pt
+*.pth
+*.onnx
+*.engine
+*.ckpt
+
+# ---- 项目：数据集（请按 README 自行下载构建）----
+data/*
+!data/demo/
+datasets/
+*.zip
+*.rar
+*.tar
+*.tar.gz
+
+# ---- 日志（保留空目录占位）----
+logs/*
+!logs/.gitkeep
+
+# ---- 历史脚本（非本课题方向，本地保留、不进仓库）----
+scripts/_legacy/
+
+# ---- IDE / 系统 ----
+.idea/
+.vscode/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---- 临时输出 ----
+tmp/
+temp/
+*.csv
+!docs/**/*.csv
+!results/*.csv
+predict_out*.json
+preds*.csv

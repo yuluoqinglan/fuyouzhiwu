@@ -1,0 +1,26 @@
+# 统一换行符：源码与文档用 LF，Windows 脚本保留 CRLF
+* text=auto
+
+*.py    text eol=lf
+*.md    text eol=lf
+*.txt   text eol=lf
+*.html  text eol=lf
+*.json  text eol=lf
+*.yml   text eol=lf
+*.yaml  text eol=lf
+*.ps1   text eol=crlf
+
+# 二进制文件不做换行转换
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.bmp   binary
+*.gif   binary
+*.webp  binary
+*.pt    binary
+*.pth   binary
+*.zip   binary
+
+# GitHub 语言统计：把 docs/figures 与 data/demo 当作文档/二进制，不参与代码统计
+docs/figures/**  linguist-documentation
+data/demo/**     linguist-vendored
