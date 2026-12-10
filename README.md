@@ -10,6 +10,8 @@
 ![Task](https://img.shields.io/badge/Task-Image%20Classification-1F3864)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
+**在线作品集：<https://yuluoqinglan.github.io/fuyouzhiwu/>**
+
 </div>
 
 ---

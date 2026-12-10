@@ -1,4 +1,4 @@
-# 作品集展示页（GitHub Pages）
+﻿# 作品集展示页（GitHub Pages）
 
 这是可以放在简历里的**在线作品链接**：一个纯静态页面，把项目讲清楚——
 做什么、怎么做、结果如何、代码在哪。
@@ -64,3 +64,11 @@ python scripts/build_site_data.py
 
 - 页面里的示例图与图表均为公开竞赛数据集（LivDet 2013）的样本，可公开展示；
 - 若后续替换为自采数据，注意脱敏后再上传。
+
+## 已部署地址
+
+- 作品集：<https://yuluoqinglan.github.io/fuyouzhiwu/>
+- 代码仓库：<https://github.com/yuluoqinglan/fuyouzhiwu>
+
+由 .github/workflows/pages.yml 在 main 分支推送后自动部署。
+
