@@ -1,5 +1,5 @@
 window.PORTFOLIO_DATA = {
- "generated_at": "2026-12-10 20:35",
+ "generated_at": "2026-12-10 21:25",
  "device": "cuda",
  "dataset": {
   "name": "LivDet 2013",
