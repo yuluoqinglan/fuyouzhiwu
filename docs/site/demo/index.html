@@ -486,10 +486,10 @@ function render() {
   v.className = "verdict " + (isFake ? "fake" : "real");
   v.innerHTML = isFake
     ? `<div><div class="l">伪造指模</div>
-         <div class="s">判定材料：<b>${l2.length ? CFG.L2_FULL[l2[0].name] : "—"}</b>（置信度 ${l2.length ? (l2[0].p * 100).toFixed(2) : "0.00"}%）</div></div>
+         <div class="s">第一级判为伪造的置信度 · 判定材料：<b>${l2.length ? CFG.L2_FULL[l2[0].name] : "—"}</b>（${l2.length ? (l2[0].p * 100).toFixed(2) : "0.00"}%）</div></div>
        <div class="p">${((1 - pReal) * 100).toFixed(1)}%</div>`
     : `<div><div class="l">真人手指</div>
-         <div class="s">未触发第二级推理，直接返回活体判定</div></div>
+         <div class="s">第一级判为真人的置信度 · 未触发第二级推理</div></div>
        <div class="p">${(pReal * 100).toFixed(1)}%</div>`;
 
   $("l1line").textContent = `p(真人) = ${pReal.toFixed(4)}`;

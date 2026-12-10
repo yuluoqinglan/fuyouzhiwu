@@ -39,11 +39,12 @@ def run(base: str, sample: str, expect: dict | None, shot: Path | None) -> dict:
         page.on("console", lambda m: errors.append(f"console.{m.type}: {m.text}") if m.type == "error" else None)
 
         page.goto(url, wait_until="domcontentloaded")
-        # 等两级模型加载完并出结果（首次要下 30 MB，给足时间）
+        # 等两级模型加载完并出结果。首次要下 ~41 MB（两个模型 + WASM 运行时），
+        # 慢网/CI 上可能 2 分钟以上，所以给到 5 分钟。
         page.wait_for_function(
             "() => { const t = document.getElementById('latency');"
             " return t && t.textContent && t.textContent.includes('共'); }",
-            timeout=180_000,
+            timeout=300_000,
         )
         page.wait_for_timeout(600)
 
