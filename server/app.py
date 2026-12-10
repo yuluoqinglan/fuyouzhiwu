@@ -484,8 +484,53 @@ def _http_error(e):                                            # noqa: ANN001
     return render_template("error.html", **_ctx("error", code=code, message=msg)), code
 
 
+def _lan_ip() -> str:
+    """取本机在局域网里的 IPv4（给同事/老师访问用）。
+
+    注意：开了代理/VPN 时默认路由会指向虚拟网卡（如 198.18.x.x），
+    那种地址别人访问不到，所以要挑真正的私有网段。
+    """
+    import socket
+
+    cands: list[str] = []
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.connect(("8.8.8.8", 80))          # 只用来选路由，不会真的发包
+        cands.append(s.getsockname()[0])
+    except OSError:
+        pass
+    finally:
+        s.close()
+
+    try:
+        cands.extend(socket.gethostbyname_ex(socket.gethostname())[2])
+    except OSError:
+        pass
+
+    def score(ip: str) -> int:
+        if ip.startswith("192.168."):
+            return 4
+        if ip.startswith("10."):
+            return 3
+        if any(ip.startswith(f"172.{i}.") for i in range(16, 32)):
+            return 2
+        return 1
+
+    def usable(ip: str) -> bool:
+        return not (ip.startswith("127.") or ip.startswith("169.254.")
+                    or ip.startswith("198.18.") or ip.startswith("198.19.")
+                    or ip.endswith(".255"))
+
+    valid = [ip for ip in dict.fromkeys(cands) if usable(ip)]
+    return max(valid, key=score) if valid else "127.0.0.1"
+
+
 if __name__ == "__main__":
     ensure_loaded()
-    app.run(host="127.0.0.1",
-            port=int(os.environ.get("FP_PORT", "8000")),
-            debug=False, threaded=True)
+    host = os.environ.get("FP_HOST", "127.0.0.1")
+    port = int(os.environ.get("FP_PORT", "8000"))
+    if host == "0.0.0.0":
+        print(f"\n  本机打开      http://127.0.0.1:{port}")
+        print(f"  局域网内他人  http://{_lan_ip()}:{port}")
+        print("  （需放行防火墙端口；仅同一 WiFi/网线内可用）\n")
+    app.run(host=host, port=port, debug=False, threaded=True)
