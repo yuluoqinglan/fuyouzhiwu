@@ -200,7 +200,7 @@ tr.best{background:#FDF9EF}
 .pill.bad{background:var(--bad-bg);color:var(--bad);border:1px solid #F2C9D0}
 
 .fig{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
-.fig img{width:100%}
+.fig img{width:100%;height:auto;display:block}
 .fig .cap{padding:11px 16px;font-size:12.5px;color:var(--muted);border-top:1px solid var(--line-2);background:#FBFCFE}
 
 /* ===================== 方法 ===================== */
@@ -638,17 +638,17 @@ python tests/test_smoke.py</pre>
 
     <div class="reveal" style="margin-top:20px">
       <div class="fig" style="margin-bottom:20px">
-        <img src="assets/15_系统运行主界面.png" width="1400" height="1283"
-             alt="Flask 版指纹活体检测系统主界面：上传、两级判定、材料 Top-3 与 Grad-CAM" />
-        <div class="cap">图 8　系统运行主界面（Flask）：上传指纹 → 两级判定 → 材料 Top-3 → 两组 Grad-CAM 与耗时</div>
-      </div>
-      <div class="fig">
         <img src="assets/14_GradCAM关注区域.png" width="1200" height="1608"
              alt="四类样本的 Grad-CAM 热力图与叠加结果" />
         <div class="cap">
           图 7　Grad-CAM 关注区域：真人样本聚焦脊线连续的中心区，伪造样本则被模具边缘、气泡与反光区域激活——
           这正是人工判活的依据，说明模型学到的是判别性线索而非数据偏置。
         </div>
+      </div>
+      <div class="fig">
+        <img src="assets/15_系统运行主界面.png" width="1400" height="1283"
+             alt="Flask 版指纹活体检测系统主界面：上传、两级判定、材料 Top-3 与 Grad-CAM" />
+        <div class="cap">图 8　系统运行主界面（Flask）：上传指纹 → 两级判定 → 材料 Top-3 → 两组 Grad-CAM 与耗时</div>
       </div>
     </div>
   </div>
