@@ -97,12 +97,14 @@ section.alt{background:#fff;border-top:1px solid var(--line);border-bottom:1px s
 .sec-head .idx{font-family:var(--mono);font-size:12px;color:var(--gold-deep);letter-spacing:2px}
 .sec-head h2{font-size:clamp(22px,2.6vw,30px);margin:7px 0 10px;color:var(--ink);letter-spacing:.4px;font-weight:700}
 .sec-head p{color:var(--muted);margin:0;font-size:14.5px;line-height:1.85}
-.reveal{opacity:0;transform:translateY(18px);transition:opacity .6s ease,transform .6s ease}
-.reveal.in{opacity:1;transform:none}
-/* ?static=1 或打印时全部直接显示（截图/PDF/爬虫友好） */
-html.static .reveal{opacity:1!important;transform:none!important;transition:none!important}
+/* 入场动画：用 CSS animation 且 `both` 填满终态，不依赖 JS/IntersectionObserver，
+   保证任何情况下内容都一定可见（后台标签页、file:// 双击打开、打印、爬虫） */
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.reveal{animation:fadeUp .5s ease both}
+@media (prefers-reduced-motion: reduce){.reveal{animation:none}}
+html.static .reveal{animation:none!important}
 @media print{
-  .reveal{opacity:1!important;transform:none!important}
+  .reveal{animation:none!important}
   .nav{position:static}
   section{padding:28px 0!important}
   .hero{min-height:auto!important;padding:40px 0!important}
@@ -120,7 +122,7 @@ html.static .reveal{opacity:1!important;transform:none!important;transition:none
 .card .bd{padding:20px}
 
 /* ===================== 演示区 ===================== */
-.demo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px}
+.demo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
 @media(max-width:900px){.demo{grid-template-columns:1fr}}
 .sample-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 .sample{position:relative;border:1px solid var(--line);border-radius:10px;overflow:hidden;
@@ -471,11 +473,11 @@ footer a{color:#B9C6DA} footer a:hover{color:var(--gold)}
 
     <div class="thr-grid reveal">
       <div class="fig">
-        <img src="assets/03_扁平8类_最优模型混淆矩阵.png" alt="扁平 8 类混淆矩阵" loading="lazy" />
+        <img src="assets/03_扁平8类_最优模型混淆矩阵.png" width="2685" height="1249" alt="扁平 8 类混淆矩阵" loading="lazy" decoding="async" />
         <div class="cap">图 1　扁平 8 类混淆矩阵：乳胶与木胶互为最大混淆源（表面纹理与灰度特征相近）</div>
       </div>
       <div class="fig">
-        <img src="assets/09_两级_端到端混淆矩阵.png" alt="级联端到端混淆矩阵" loading="lazy" />
+        <img src="assets/09_两级_端到端混淆矩阵.png" width="2727" height="1229" alt="级联端到端混淆矩阵" loading="lazy" decoding="async" />
         <div class="cap">图 2　两级级联端到端混淆矩阵（94.82%）：真人识别 99.3%，乳胶召回率降至 66.5%</div>
       </div>
     </div>
@@ -539,7 +541,7 @@ footer a{color:#B9C6DA} footer a:hover{color:var(--gold)}
     </div>
 
     <div class="fig reveal" style="margin-top:22px">
-      <img src="assets/13_八类样张总览.png" alt="八类样张总览" loading="lazy" />
+      <img src="assets/13_八类样张总览.png" width="1000" height="2549" alt="八类样张总览" loading="lazy" decoding="async" />
       <div class="cap">图 3　8 类样本总览：真人、明胶、乳胶、木胶、橡皮泥、硅橡胶、高仿翻模、改性硅胶</div>
     </div>
   </div>
@@ -697,7 +699,7 @@ python tests/test_smoke.py</pre>
   const demos = D.demos || [];
   grid.innerHTML = demos.map((d, i) => `
     <button class="sample" data-i="${i}" title="${d.file}">
-      <img src="${d.asset}" alt="${d.truth_zh}" loading="lazy" />
+      <img src="${d.asset}" alt="${d.truth_zh}" loading="lazy" decoding="async" />
       <span>${d.truth_zh}</span>
     </button>`).join('');
 
@@ -894,21 +896,10 @@ python tests/test_smoke.py</pre>
       </tr>`).join('');
   }
 
-  /* ---------------- 滚动显现 ---------------- */
-  /* 渐进增强：只有 JS 能跑时才隐藏，避免内容永久不可见（打印/爬虫/旧浏览器） */
+  /* ---------------- 入场动画 ---------------- */
+  /* 纯 CSS 动画即可，不依赖 JS：即使脚本报错/被拦截，内容也始终可见 */
   const staticMode = new URLSearchParams(location.search).has('static');
   if (staticMode) document.documentElement.classList.add('static');
-  const revealEls = document.querySelectorAll('.reveal');
-  if (!staticMode && 'IntersectionObserver' in window) {
-    const io = new IntersectionObserver((es) => {
-      es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
-    }, { threshold: 0.05, rootMargin: '0px 0px -8% 0px' });
-    revealEls.forEach(el => io.observe(el));
-    /* 兜底：2.5 秒后强制显示，防止观察器意外失效导致空白 */
-    setTimeout(() => revealEls.forEach(el => el.classList.add('in')), 2500);
-  } else {
-    revealEls.forEach(el => el.classList.add('in'));
-  }
 
   window.addEventListener('resize', () => {
     if (sweep.length) drawCurve(parseFloat(thr.value));
