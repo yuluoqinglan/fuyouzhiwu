@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry.outputs.page_url }}
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -37,6 +37,21 @@ jobs:
           # .nojekyll 等以点开头的文件默认会被排除，这里显式包含
           include-hidden-files: true
 
+      # 产物上传完成到 Pages 侧可查询之间有秒级延迟，偶发
+      # "No artifacts named github-pages were found"，稍等再部署更稳
+      - name: Settle
+        run: sleep 8
+
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+        continue-on-error: true
+
+      - name: Retry deploy (artifact 索引抖动)
+        id: deployment_retry
+        if: steps.deployment.outcome == 'failure'
+        uses: actions/deploy-pages@v5
+
+      - name: Fail if both attempts failed
+        if: steps.deployment.outcome == 'failure' && steps.deployment_retry.outcome == 'failure'
+        run: exit 1
