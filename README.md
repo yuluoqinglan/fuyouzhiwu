@@ -54,6 +54,11 @@
   <div><i>LivDet 2013 八类样张（1 真人 + 7 种伪造材料）</i></div>
 </div>
 
+<div align="center">
+  <img src="docs/figures/图1-技术路线图.png" width="76%" alt="技术路线图" />
+  <div><i>图 1　技术路线图：数据层 → 方法层 → 系统层</i></div>
+</div>
+
 ---
 
 ## 主要结果
