@@ -775,12 +775,18 @@ python tests/test_smoke.py</pre>
   }
 
   /* ---------------- 绘制曲线 ---------------- */
-  function setupCanvas(cv) {
-    const dpr = window.devicePixelRatio || 1;
-    const w = cv.clientWidth || 520;
-    const h = parseInt(cv.getAttribute('height'), 10) || 220;
-    cv.width = w * dpr; cv.height = h * dpr;
-    cv.style.width = w + 'px'; cv.style.height = h + 'px';
+  /* 注意：canvas 的 CSS 高度必须来自固定常量，绝不能用 getAttribute('height') 反读。
+     canvas.width/height 属性控制的是位图尺寸，一旦按 dpr 放大再反读，
+     每次重绘都会把高度乘一次 dpr，页面就会越画越长。 */
+  function setupCanvas(cv, cssH) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const h = cssH || 220;
+    const parent = cv.parentElement;
+    const w = Math.max(240, Math.round(parent ? parent.clientWidth : 520));
+    cv.style.width = '100%';
+    cv.style.height = h + 'px';
+    cv.width = Math.round(w * dpr);
+    cv.height = Math.round(h * dpr);
     const ctx = cv.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
@@ -790,7 +796,7 @@ python tests/test_smoke.py</pre>
   function drawCurve(currentThr) {
     const cv = $('#curve');
     if (!cv || !sweep.length) return;
-    const { ctx, w, h } = setupCanvas(cv);
+    const { ctx, w, h } = setupCanvas(cv, 220);
     const pad = { l: 46, r: 12, t: 14, b: 26 };
     const iw = w - pad.l - pad.r, ih = h - pad.t - pad.b;
     const X = (t) => pad.l + (t - 0.05) / 0.9 * iw;
@@ -834,7 +840,7 @@ python tests/test_smoke.py</pre>
     const cv = $('#hist');
     const H = D.test_probs && D.test_probs.summary && D.test_probs.summary.hist;
     if (!cv || !H) return;
-    const { ctx, w, h } = setupCanvas(cv);
+    const { ctx, w, h } = setupCanvas(cv, 200);
     const pad = { l: 40, r: 10, t: 12, b: 24 };
     const iw = w - pad.l - pad.r, ih = h - pad.t - pad.b;
     const n = H.real.length;
@@ -910,6 +916,22 @@ python tests/test_smoke.py</pre>
   if (demos.length) {
     grid.querySelector('.sample').classList.add('active');
     showDemo(demos[0]);
+  }
+
+  /* ---------------- 自检钩子（?selftest=1） ---------------- */
+  /* 连续拖动阈值 40 次，确认页面高度与 canvas 高度都不变（防止 dpr 累积放大） */
+  const qs = new URLSearchParams(location.search);
+  if (qs.has('selftest')) {
+    const h0 = document.body.scrollHeight;
+    const ch0 = $('#curve').style.height;
+    for (let i = 0; i <= 40; i++) {
+      thr.value = (0.05 + i * (0.9 / 40)).toFixed(4);
+      thr.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    const h1 = document.body.scrollHeight;
+    const ch1 = $('#curve').style.height;
+    const pass = (h0 === h1) && (ch0 === ch1);
+    document.title = `SELFTEST ${pass ? 'PASS' : 'FAIL'} body ${h0}->${h1} canvas ${ch0}->${ch1}`;
   }
 })();
 </script>
