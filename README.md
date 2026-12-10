@@ -401,7 +401,7 @@ LivDet 官方划分不按受试者，同一手指的多次按压会跨 train/tes
 | [`docs/实验报告-LivDet2011五类.md`](docs/实验报告-LivDet2011五类.md) | 5 类难度对照实验（96.17%，说明 2013 更难） |
 | [`docs/跨设备泛化-LOSO.md`](docs/跨设备泛化-LOSO.md) | 留一传感器实验与讨论 |
 | [`server/README.md`](server/README.md) | 演示系统接口说明 |
-| [`docs/site/README.md`](docs/site/README.md) | 在线作品集页与 GitHub Pages 部署说明 |
+| [`docs/site/README.md`](docs/site/README.md) | 在线作品集页、浏览器端 ONNX 试跑与 GitHub Pages 部署说明 |
 
 ---
 
@@ -410,10 +410,34 @@ LivDet 官方划分不按受试者，同一手指的多次按压会跨 train/tes
 仓库自带一个**纯静态作品集页**，无需构建、无外部依赖，可直接托管为公开链接：
 
 ```
-docs/site/index.html    单页作品集：在线演示 / 阈值策略 / 实验结果 / 技术方案 / 工程实现
-docs/site/data.js       页面数据，由 scripts/build_site_data.py 用最终权重真实推理生成
-docs/site/assets/       图表与 8 张示例指纹
+docs/site/index.html       单页作品集：在线演示 / 阈值策略 / 实验结果 / 技术方案 / 工程实现
+docs/site/data.js          页面数据，由 scripts/build_site_data.py 用最终权重真实推理生成
+docs/site/assets/          图表与 8 张示例指纹
+docs/site/demo/            浏览器端在线试跑：ONNX + WebAssembly，不用后端也能跑两级模型
 ```
+
+### 浏览器里直接试跑（无需环境）
+
+`docs/site/demo/` 把两级模型导出成 ONNX，用 ONNX Runtime Web 在**访问者自己的浏览器**里推理：
+上传一张指纹图 → 一级判「真人 / 伪造」→ 判定为伪造时二级给出材料 Top-3，
+图片不上传服务器。实测与 PyTorch 端结果一致：8 张示例图材料 Top-1 **8/8 相同**，
+p(真人) 最大偏差 **0.0013**。
+
+```bash
+# 本地预览（浏览器安全策略禁止 file:// 读取 .onnx，需走 http）
+python -m http.server 8899 --directory docs/site
+# 打开 http://127.0.0.1:8899/demo/
+```
+
+模型导出与验证：
+
+```bash
+python scripts/export_onnx.py --out-dir docs/site/demo/models   # 导出 + 逐张对齐验证
+python scripts/check_demo_web.py                                # 用真实浏览器跑一遍并断言结果
+```
+
+> 为什么发 fp32 而不是 int8：int8 量化能把模型从 15 MB 压到 4.7 MB，
+> 但二级材料识别的 Top-1 一致率只有 80%，发布出去会和论文数字对不上，所以放弃。
 
 **开启线上链接（一次性配置，约 1 分钟）**
 

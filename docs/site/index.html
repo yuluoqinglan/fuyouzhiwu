@@ -258,6 +258,7 @@ footer a{color:#B9C6DA} footer a:hover{color:var(--gold)}
     <a class="logo" href="#top"><span class="dot"></span>Fingerprint Liveness</a>
     <div class="links">
       <a href="#demo">在线演示</a>
+      <a href="demo/index.html">网页试跑</a>
       <a href="#threshold">阈值策略</a>
       <a href="#results">实验结果</a>
       <a href="#method">技术方案</a>
@@ -277,9 +278,10 @@ footer a{color:#B9C6DA} footer a:hover{color:var(--gold)}
       采用<b>两级级联</b>架构，配套可运行的 Web 推理系统。
     </p>
     <div class="hero-actions">
-      <a class="btn primary" href="#demo">
-        在线演示 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+      <a class="btn primary" href="demo/index.html">
+        在浏览器里直接试跑 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
       </a>
+      <a class="btn ghost" href="#demo">看模型真实输出</a>
       <a class="btn ghost" href="#results">查看实验结果</a>
     </div>
 
@@ -302,6 +304,10 @@ footer a{color:#B9C6DA} footer a:hover{color:var(--gold)}
         下面 8 张样本来自测试集之外的演示目录，<b>点击任意一张</b>即可查看最终权重的实际输出：
         第一级给出「真人 / 伪造」判定与 p(真人)，判定为伪造时第二级再给出材料类型与 Top-3 概率。
         页面上的每个数字都由 <span class="mono">scripts/build_site_data.py</span> 真实推理生成，不是示意图。
+      </p>
+      <p style="margin-top:10px">
+        想自己传一张图试试？<a href="demo/index.html"><b>打开「在浏览器里直接试跑」</b></a>——
+        那一页用 ONNX Runtime Web 把两级模型跑在你自己电脑的浏览器里，图片不上传服务器，也不需要安装任何环境。
       </p>
     </div>
 

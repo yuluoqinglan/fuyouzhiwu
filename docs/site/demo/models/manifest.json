@@ -1,0 +1,65 @@
+{
+  "generated_by": "scripts/export_onnx.py",
+  "stages": {
+    "l1": {
+      "model": "efficientnet_b0",
+      "classes": [
+        "1_Real",
+        "2_Fake"
+      ],
+      "imgsz": 224,
+      "epoch": 15,
+      "val_top1": 0.9947756607252612,
+      "aug_mode": "finger",
+      "fp32_kb": 15654.7,
+      "fp32_ms_per_img": 11.37
+    },
+    "l2": {
+      "model": "efficientnet_b0",
+      "classes": [
+        "BodyDouble_高仿翻模",
+        "EcoFlex_硅橡胶",
+        "Gelatin_明胶",
+        "Latex_乳胶",
+        "Modasil_改性硅胶",
+        "Playdoh_橡皮泥",
+        "WoodGlue_木胶"
+      ],
+      "imgsz": 224,
+      "epoch": 15,
+      "val_top1": 0.878840579710145,
+      "aug_mode": "finger",
+      "fp32_kb": 15679.8,
+      "fp32_ms_per_img": 11.15
+    }
+  },
+  "align": [
+    {
+      "stage": "l1",
+      "top1_agree": 1.0,
+      "max_prob_dev": 1e-05,
+      "kind": "fp32"
+    },
+    {
+      "stage": "l2",
+      "top1_agree": 1.0,
+      "max_prob_dev": 2e-05,
+      "kind": "fp32"
+    }
+  ],
+  "preprocess": {
+    "resize": "直接缩放为 224x224（不裁剪，squash）",
+    "gray": "ITU-R 601-2 亮度：0.299R + 0.587G + 0.114B",
+    "mean": [
+      0.485,
+      0.456,
+      0.406
+    ],
+    "std": [
+      0.229,
+      0.224,
+      0.225
+    ],
+    "layout": "NCHW float32，值域为归一化后的 [-2.1, 2.7]"
+  }
+}

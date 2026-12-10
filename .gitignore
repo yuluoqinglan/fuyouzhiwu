@@ -18,6 +18,8 @@ runs/
 *.pt
 *.pth
 *.onnx
+# 例外：浏览器端在线试跑要用的两个 ONNX（fp32，约 30 MB），必须进仓库才能公开访问
+!docs/site/demo/models/*.onnx
 *.engine
 *.ckpt
 
@@ -63,3 +65,6 @@ _site_shot/
 # 临时截图/调试产物
 _tmp_*
 
+
+# 一次性截图
+_shot_*.png
