@@ -230,13 +230,24 @@ class CascadePredictor:
                 return i
         return None
 
-    def predict(self, img: Image.Image, topk: int = 3) -> dict[str, Any]:
+    def predict(
+        self,
+        img: Image.Image,
+        topk: int = 3,
+        threshold: float | None = None,
+    ) -> dict[str, Any]:
+        """一次级联推理。
+
+        threshold 为空时用构造时的 live_threshold；显式传入则本次生效
+        （网页上的阈值滑块借此实现「不重启服务即可调整安全策略」）。
+        """
         t0 = time.time()
+        thr = float(self.live_threshold if threshold is None else threshold)
 
         p1 = self.l1.probabilities(img)
         p_real = float(p1[self.real_idx])
         p_fake = float(p1[self.fake_idx])
-        is_live = p_real >= self.live_threshold
+        is_live = p_real >= thr
 
         result: dict[str, Any] = {
             "is_live": is_live,
@@ -244,7 +255,7 @@ class CascadePredictor:
                 "label": "真人活体" if is_live else "伪造指模",
                 "p_real": round(p_real, 4),
                 "p_fake": round(p_fake, 4),
-                "threshold": self.live_threshold,
+                "threshold": round(thr, 4),
             },
         }
 

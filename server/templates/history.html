@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}历史记录 · 指纹活体检测系统{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>历史识别记录</h1>
+    <div class="sub">每次识别自动落库（SQLite），支持按结论筛选、追溯与导出</div>
+  </div>
+  <div class="toolbar" style="margin:0">
+    <a class="btn ghost sm" href="/api/records/export?label={{ label }}">导出 CSV</a>
+    <button class="btn danger sm" id="btnClear">清空全部</button>
+  </div>
+</div>
+
+<div class="grid g-4" style="margin-bottom:18px">
+  <div class="stat"><div class="k">累计识别</div><div class="v">{{ stats.total }}</div></div>
+  <div class="stat ok"><div class="k">判为真人</div><div class="v">{{ stats.live }}</div></div>
+  <div class="stat bad"><div class="k">判为伪造</div><div class="v">{{ stats.fake }}</div></div>
+  <div class="stat gold"><div class="k">平均耗时<span class="u">ms</span></div><div class="v">{{ stats.avg_latency_ms }}</div></div>
+</div>
+
+<div class="card">
+  <div class="hd">
+    <h2>记录列表</h2>
+    <div class="filters">
+      <a class="chip {{ 'active' if label=='all' }}" href="/history?label=all">全部</a>
+      <a class="chip {{ 'active' if label=='live' }}" href="/history?label=live">真人</a>
+      <a class="chip {{ 'active' if label=='fake' }}" href="/history?label=fake">伪造</a>
+    </div>
+  </div>
+
+  {% if rows %}
+  <table>
+    <thead>
+      <tr>
+        <th style="width:52px">编号</th>
+        <th style="width:56px">缩略图</th>
+        <th>文件名</th>
+        <th style="width:78px">结论</th>
+        <th>判定类别</th>
+        <th class="num" style="width:82px">置信度</th>
+        <th class="num" style="width:82px">p(真人)</th>
+        <th class="num" style="width:78px">耗时</th>
+        <th style="width:142px">时间</th>
+        <th style="width:62px"></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in rows %}
+      <tr data-id="{{ r.id }}">
+        <td class="num">{{ r.id }}</td>
+        <td>
+          {% if r.thumb %}<img class="thumb" src="/uploads/{{ r.thumb }}" alt="" />
+          {% else %}<span style="color:var(--muted-2)">—</span>{% endif %}
+        </td>
+        <td style="max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"
+            title="{{ r.filename }}">{{ r.filename }}</td>
+        <td><span class="tag {{ 'live' if r.is_live else 'fake' }}">{{ '真人' if r.is_live else '伪造' }}</span></td>
+        <td>{{ r.pred_zh }}</td>
+        <td class="num">{{ '%.2f%%' % (r.conf * 100) if r.conf is not none else '—' }}</td>
+        <td class="num">{{ '%.2f%%' % (r.p_real * 100) if r.p_real is not none else '—' }}</td>
+        <td class="num">{{ '%.1f' % r.latency_ms if r.latency_ms is not none else '—' }}</td>
+        <td style="color:var(--muted);font-size:12.5px">{{ r.ts }}</td>
+        <td><button class="btn danger sm js-del">删除</button></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  {% if pages > 1 %}
+  <div class="pager">
+    {% if page > 1 %}<a href="/history?label={{ label }}&page={{ page - 1 }}">上一页</a>{% endif %}
+    {% for p in range(1, pages + 1) %}
+      {% if p == page %}<span class="cur">{{ p }}</span>
+      {% elif p <= 2 or p > pages - 2 or (p - page)|abs <= 1 %}
+        <a href="/history?label={{ label }}&page={{ p }}">{{ p }}</a>
+      {% elif p == 3 %}<span>…</span>{% endif %}
+    {% endfor %}
+    {% if page < pages %}<a href="/history?label={{ label }}&page={{ page + 1 }}">下一页</a>{% endif %}
+  </div>
+  {% endif %}
+
+  {% else %}
+  <div class="empty" style="padding:60px 0">
+    暂无记录 —— 去 <a href="/">活体检测</a> 页上传一张图片试试
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.querySelectorAll('.js-del').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const tr = btn.closest('tr');
+    const id = tr.dataset.id;
+    if (!confirm('确定删除记录 #' + id + ' ？')) return;
+    fetch('/api/records/' + id, { method: 'DELETE' })
+      .then(r => r.json())
+      .then(() => { tr.style.transition = '.25s'; tr.style.opacity = 0;
+                    setTimeout(() => location.reload(), 220); })
+      .catch(() => toast('删除失败'));
+  });
+});
+
+const btnClear = document.getElementById('btnClear');
+if (btnClear) {
+  btnClear.addEventListener('click', () => {
+    if (!confirm('将删除全部识别记录与缩略图，确定？')) return;
+    fetch('/api/records', { method: 'DELETE' })
+      .then(r => r.json())
+      .then(d => { toast('已清空 ' + d.deleted + ' 条记录'); setTimeout(() => location.reload(), 700); })
+      .catch(() => toast('清空失败'));
+  });
+}
+</script>
+{% endblock %}

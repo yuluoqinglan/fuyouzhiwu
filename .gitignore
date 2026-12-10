@@ -54,3 +54,8 @@ temp/
 !results/*.csv
 predict_out*.json
 preds*.csv
+
+# 本地截图/临时产物
+_site_shot/
+*.log
+!requirements.txt

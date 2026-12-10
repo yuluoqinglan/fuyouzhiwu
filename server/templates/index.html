@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block title %}活体检测 · 指纹活体检测系统{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>指纹活体检测</h1>
+    <div class="sub">上传指纹图像，系统先判别真手指 / 伪造指模，再对伪造样本识别其制作材料</div>
+  </div>
+  <div class="badge" id="modeBadge">模型加载中…</div>
+</div>
+
+<div class="grid g-2">
+  <!-- ------------------------------ 左：上传 ------------------------------ -->
+  <div class="card">
+    <div class="hd">
+      <h2>图像输入</h2>
+      <span class="hint">JPG / PNG / BMP，单张 ≤ 10 MB</span>
+    </div>
+    <div class="bd">
+      <div id="drop">
+        <div class="big">点击选择，或把图片拖到这里</div>
+        <div class="sub">支持一次选择多张（批量识别最多 50 张）</div>
+      </div>
+      <input id="file" type="file" accept="image/*" multiple hidden />
+      <img id="preview" alt="预览" />
+
+      <div class="slider-wrap">
+        <label for="thr">第一级判定阈值 p(真人)</label>
+        <input id="thr" type="range" min="0.05" max="0.95" step="0.01" value="0.50" />
+        <span class="thr-val" id="thrVal">0.50</span>
+      </div>
+      <div style="font-size:12px;color:var(--muted-2);margin-top:6px">
+        阈值越高越严格（误把真人判成伪造的风险上升），越低越宽松（伪造越容易被放过）。
+      </div>
+
+      <div class="toolbar">
+        <button class="btn" id="btnRun" disabled>开始识别</button>
+        <button class="btn gold" id="btnBatch" disabled>批量识别</button>
+        <button class="btn ghost" id="btnReset">重置</button>
+        <span id="status" style="font-size:12.5px;color:var(--muted)"></span>
+      </div>
+
+      {% if samples %}
+      <div style="margin-top:18px;border-top:1px dashed var(--line);padding-top:14px">
+        <div style="font-size:12px;color:var(--muted);margin-bottom:2px">示例图片（点击直接试用）</div>
+        <div class="samples">
+          {% for s in samples %}
+          <img src="/demo/{{ s }}" alt="{{ s }}" title="{{ s }}" data-name="{{ s }}" />
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- ------------------------------ 右：结果 ------------------------------ -->
+  <div class="card">
+    <div class="hd">
+      <h2>识别结果</h2>
+      <span class="hint" id="resMeta"></span>
+    </div>
+    <div class="bd">
+      <div id="empty" class="empty">上传一张指纹图，这里会显示活体判断<br />、伪造材料类型与置信度</div>
+
+      <div id="verdict" class="verdict">
+        <div class="conf" id="verdictConf">—</div>
+        <div class="t" id="verdictText">—</div>
+        <div class="s" id="verdictSub"></div>
+      </div>
+
+      <div id="detail" style="display:none;margin-top:16px">
+        <div id="stageBox" class="stage" style="display:none">
+          <div class="label">第一级 · 活体检测（真手指 / 伪造指模）</div>
+          <div class="row" style="padding-top:0">
+            <span>判定</span><b id="stageText">—</b>
+          </div>
+          <div class="bar" style="height:9px"><i id="stageBar"></i></div>
+          <div class="row" style="border:0;padding-bottom:0">
+            <span style="font-size:12px">p(真人)</span>
+            <b id="pReal" style="font-family:Consolas,monospace">—</b>
+          </div>
+        </div>
+
+        <div id="barsWrap" style="display:none">
+          <div class="label" style="font-size:11.5px;color:var(--muted);letter-spacing:1.2px;margin-bottom:9px">
+            第二级 · 伪造材料识别（Top-3）
+          </div>
+          <div id="bars"></div>
+        </div>
+
+        <div style="margin-top:14px;border-top:1px solid var(--line-2);padding-top:6px">
+          <div class="row"><span>推理耗时</span><b id="ms">—</b></div>
+          <div class="row"><span>模型</span><b id="model">—</b></div>
+          <div class="row"><span>设备 / 预处理</span><b id="device">—</b></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ------------------------------ 批量结果 ------------------------------ -->
+<div class="card" id="batchCard" style="display:none;margin-top:18px">
+  <div class="hd">
+    <h2>批量识别结果</h2>
+    <span class="hint" id="batchHint"></span>
+  </div>
+  <div class="bd tight" style="padding-bottom:0">
+    <div class="grid g-4" style="margin-bottom:16px">
+      <div class="stat"><div class="k">图片总数</div><div class="v" id="sTotal">0</div></div>
+      <div class="stat ok"><div class="k">判为真人</div><div class="v" id="sLive">0</div></div>
+      <div class="stat bad"><div class="k">判为伪造</div><div class="v" id="sFake">0</div></div>
+      <div class="stat gold"><div class="k">平均耗时<span class="u">ms/张</span></div><div class="v" id="sAvg">0</div></div>
+    </div>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th style="width:56px">缩略图</th><th>文件名</th><th>结论</th>
+        <th>判定类别</th><th class="num">置信度</th><th class="num">p(真人)</th>
+        <th class="num">耗时</th>
+      </tr>
+    </thead>
+    <tbody id="batchBody"></tbody>
+  </table>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/detect.js"></script>
+{% endblock %}

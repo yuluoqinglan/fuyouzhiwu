@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>{% block title %}指纹活体检测系统{% endblock %}</title>
+<link rel="stylesheet" href="/static/style.css" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%231F3864'/><text x='16' y='23' font-size='18' text-anchor='middle' fill='%23E3B05C' font-family='sans-serif'>F</text></svg>" />
+</head>
+<body>
+
+<div class="topbar">
+  <div class="inner">
+    <a class="brand" href="/">
+      <span class="mark">F</span>
+      <span>
+        <b>指纹活体检测系统</b>
+        <small>FINGERPRINT LIVENESS DETECTION</small>
+      </span>
+    </a>
+    <nav class="main">
+      <a href="/" class="{{ 'active' if active=='index' }}">活体检测</a>
+      <a href="/history" class="{{ 'active' if active=='history' }}">历史记录</a>
+      <a href="/model" class="{{ 'active' if active=='model' }}">模型与指标</a>
+      <a href="/about" class="{{ 'active' if active=='about' }}">系统说明</a>
+    </nav>
+    <div class="status">
+      <span class="dot {{ 'off' if not mode }}"></span>
+      <span>{{ '两级级联' if mode=='cascade' else ('扁平 8 类' if mode=='flat' else '未就绪') }}</span>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  {% block content %}{% endblock %}
+
+  <footer class="foot">
+    <span>本科毕业设计 · 基于深度学习的指纹活体检测与系统实现 · 江西科技学院</span>
+    <span>
+      <a href="/docs">接口文档</a> ·
+      <a href="/health">健康检查</a> ·
+      <span class="mono">累计识别 {{ stats.total }} 次</span>
+    </span>
+  </footer>
+</div>
+
+<div class="toast" id="toast"></div>
+<script>
+function toast(msg){
+  const t = document.getElementById('toast');
+  if(!t) return;
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python
+#!/usr/bin/env python
 # -*- coding: utf-8 -*-
 """
 eval_cascade.py — 两级（级联）分类评估
@@ -174,8 +174,9 @@ def main():
     l1_acc = l1_correct / n
     sens = tp / max(1, tp + fn)      # 假指纹检出率
     spec = tn / max(1, tn + fp)      # 真指纹正确放行率
-    far = fp / max(1, fp + tn)       # 假指纹漏检率（被当真人）
-    frr = fn / max(1, fn + tp)       # 真指纹误拒率
+    # 混淆矩阵以「伪造」为正类：tp=伪造→伪造，fn=伪造→真人，fp=真人→伪造，tn=真人→真人
+    far = fn / max(1, tp + fn)       # FAR 认假率：伪造样本被当成真人（安全风险）
+    frr = fp / max(1, fp + tn)       # FRR 拒真率：真人被误判为伪造（体验损失）
     l2_acc = l2_correct / max(1, l2_total)
     end_acc = end_correct / n
 
@@ -185,8 +186,8 @@ def main():
     print(f"  准确率      : {l1_acc*100:.2f}%")
     print(f"  灵敏度(假检出): {sens*100:.2f}%")
     print(f"  特异度(真放行): {spec*100:.2f}%")
-    print(f"  FAR 假当真   : {far*100:.2f}%")
-    print(f"  FRR 真当假   : {frr*100:.2f}%")
+    print(f"  FAR 假当真   : {far*100:.2f}%   ({fn}/{tp+fn} 个伪造样本被放过)")
+    print(f"  FRR 真当假   : {frr*100:.2f}%   ({fp}/{fp+tn} 个真人样本被误拒)")
     print(f"  混淆: TP={tp} FN={fn} FP={fp} TN={tn}")
 
     print()

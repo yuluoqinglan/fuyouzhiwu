@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+{% block title %}模型与指标 · 指纹活体检测系统{% endblock %}
+
+{% macro pct(x) %}{{ '%.2f%%' % (x * 100) }}{% endmacro %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>模型与测试指标</h1>
+    <div class="sub">当前服务加载的权重、测试集上的定量结果，以及对比实验图表</div>
+  </div>
+  <div class="badge">{{ '两级级联' if mode == 'cascade' else '扁平 8 类' }} · 加载 {{ load_seconds }} s</div>
+</div>
+
+<!-- ------------------------------------------------ 当前模型 -->
+<div class="grid g-2">
+  <div class="card">
+    <div class="hd"><h2>当前运行的模型</h2><span class="hint">首次请求前已加载到显存</span></div>
+    <div class="bd">
+      {% if mode == 'cascade' %}
+      <dl class="kv">
+        <dt>系统架构</dt><dd>两级级联（L1 活体检测 → L2 材料识别）</dd>
+        <dt>第一级 L1</dt><dd>{{ info.stage1.model }} · {{ info.stage1.params_m }} M</dd>
+        <dt>第二级 L2</dt><dd>{{ info.stage2.model }} · {{ info.stage2.params_m }} M</dd>
+        <dt>参数合计</dt><dd>{{ '%.2f' % (info.stage1.params_m + info.stage2.params_m) }} M</dd>
+        <dt>第一级类别</dt><dd>{{ info.stage1.classes | join(' / ') }}</dd>
+        <dt>第二级类别</dt><dd style="font-size:12.5px">{{ info.stage2.classes | join(' · ') }}</dd>
+        <dt>输入尺寸</dt><dd>{{ info.stage1.imgsz }} × {{ info.stage1.imgsz }}</dd>
+        <dt>预处理模式</dt><dd>{{ info.stage1.aug_mode }}（与训练严格一致）</dd>
+        <dt>计算设备</dt><dd>{{ info.stage1.device | upper }}</dd>
+        <dt>默认阈值</dt><dd>{{ info.live_threshold }}（网页可调）</dd>
+      </dl>
+      {% else %}
+      <dl class="kv">
+        <dt>系统架构</dt><dd>扁平 8 类单模型</dd>
+        <dt>模型</dt><dd>{{ info.model }} · {{ info.params_m }} M</dd>
+        <dt>类别</dt><dd style="font-size:12.5px">{{ info.classes | join(' · ') }}</dd>
+        <dt>输入尺寸</dt><dd>{{ info.imgsz }} × {{ info.imgsz }}</dd>
+        <dt>预处理模式</dt><dd>{{ info.aug_mode }}</dd>
+        <dt>计算设备</dt><dd>{{ info.device | upper }}</dd>
+      </dl>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="hd"><h2>第一级 · 活体检测关键指标</h2><span class="hint">测试集 2,085 张</span></div>
+    <div class="bd">
+      {% if metrics.cascade %}
+      {% set l1 = metrics.cascade.l1 %}
+      <div class="grid g-2" style="gap:12px">
+        <div class="stat"><div class="k">准确率 Accuracy</div><div class="v">{{ pct(l1.accuracy) }}</div></div>
+        <div class="stat ok"><div class="k">灵敏度 TPR</div><div class="v">{{ pct(l1.sensitivity) }}</div></div>
+        <div class="stat ok"><div class="k">特异度 TNR</div><div class="v">{{ pct(l1.specificity) }}</div></div>
+        <div class="stat bad"><div class="k">FAR 认假率</div><div class="v">{{ pct(l1.far) }}</div></div>
+      </div>
+      <div class="row" style="margin-top:12px"><span>FRR 拒真率</span><b>{{ pct(l1.frr) }}</b></div>
+      <div class="row"><span>混淆矩阵 TP/FN/FP/TN</span><b>{{ l1.tp }} / {{ l1.fn }} / {{ l1.fp }} / {{ l1.tn }}</b></div>
+      <div class="row"><span>第二级（仅伪造样本）</span><b>{{ pct(metrics.cascade.l2.accuracy) }}（n={{ metrics.cascade.l2.n }}）</b></div>
+      <div class="row"><span>级联端到端</span><b>{{ pct(metrics.cascade.end_to_end.accuracy) }}
+        <span style="color:var(--muted);font-weight:400">vs 扁平 8 类 {{ pct(metrics.cascade.end_to_end.flat_baseline) }}</span></b></div>
+      {% else %}
+      <div class="empty">暂无指标文件（runs/two_stage_eval/cascade_metrics.json）</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- ------------------------------------------------ 对比实验 -->
+<div class="card" style="margin-top:18px">
+  <div class="hd"><h2>对比实验一 · 扁平 8 类三模型</h2><span class="hint">同一数据划分、同一训练配置</span></div>
+  <table>
+    <thead>
+      <tr><th>模型</th><th class="num">Top-1 准确率</th><th class="num">精确率 P</th>
+          <th class="num">召回率 R</th><th class="num">F1</th><th class="num">参数量</th></tr>
+    </thead>
+    <tbody>
+      {% if metrics.flat8 %}
+      {% for name, m in metrics.flat8.items() %}
+      <tr {% if loop.index == 1 %}style="background:#fdf9ef"{% endif %}>
+        <td><b>{{ name }}</b>{% if loop.first %} <span class="badge">最优</span>{% endif %}</td>
+        <td class="num">{{ pct(m.test_top1) }}</td>
+        <td class="num">{{ pct(m.precision_macro) }}</td>
+        <td class="num">{{ pct(m.recall_macro) }}</td>
+        <td class="num">{{ pct(m.f1_macro) }}</td>
+        <td class="num">{{ m.params_M }} M</td>
+      </tr>
+      {% endfor %}
+      {% else %}<tr><td colspan="6" class="empty">暂无数据</td></tr>{% endif %}
+    </tbody>
+  </table>
+</div>
+
+<div class="grid g-2" style="margin-top:18px">
+  <div class="card">
+    <div class="hd"><h2>逐类指标 · 第二级材料识别</h2></div>
+    <table>
+      <thead><tr><th>类别</th><th class="num">P</th><th class="num">R</th>
+        <th class="num">F1</th><th class="num">样本</th></tr></thead>
+      <tbody>
+        {% if metrics.stage2 and metrics.stage2.per_class %}
+        {% for label, m in metrics.stage2.per_class.items() %}
+        <tr><td>{{ label.split('_')[-1] }}</td>
+          <td class="num">{{ pct(m.precision) }}</td>
+          <td class="num">{{ pct(m.recall) }}</td>
+          <td class="num">{{ pct(m.f1) }}</td>
+          <td class="num">{{ m.support }}</td></tr>
+        {% endfor %}
+        {% else %}<tr><td colspan="5" class="empty">暂无数据</td></tr>{% endif %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="hd"><h2>跨设备泛化 · 留一传感器（LOSO）</h2></div>
+    <table>
+      <thead><tr><th>留出传感器</th><th class="num">同设备 val</th>
+        <th class="num">跨设备 test</th><th class="num">衰减</th></tr></thead>
+      <tbody>
+        {% if metrics.loso %}
+        {% for r in metrics.loso %}
+        <tr><td>{{ r['留出传感器'] }}</td>
+          <td class="num">{{ pct(r['同设备val']) }}</td>
+          <td class="num">{{ pct(r['跨设备test']) }}</td>
+          <td class="num" style="color:var(--bad)">−{{ pct(r['同设备val'] - r['跨设备test']) }}</td></tr>
+        {% endfor %}
+        {% else %}<tr><td colspan="4" class="empty">暂无数据</td></tr>{% endif %}
+      </tbody>
+    </table>
+    <div class="bd" style="font-size:12.5px;color:var(--muted);padding-top:0">
+      同域 94%+ 的准确率依赖「同一采集设备」；换设备后骤降至约 60%，说明活体检测的瓶颈不在分类器容量，
+      而在不同传感器的成像风格差异（分辨率、灰度、背景）。
+    </div>
+  </div>
+</div>
+
+<!-- ------------------------------------------------ 图表 -->
+<div class="card" style="margin-top:18px">
+  <div class="hd"><h2>实验图表</h2><span class="hint">均来自 runs/ 下评估脚本自动产出</span></div>
+  <div class="bd">
+    <div class="fig-row">
+      <figure style="margin:0">
+        <img class="fig" src="/figures/01_扁平8类_三模型指标对比.png" alt="扁平8类三模型指标对比" />
+        <figcaption style="font-size:12px;color:var(--muted);text-align:center;margin-top:7px">
+          图 1　扁平 8 类三模型指标对比
+        </figcaption>
+      </figure>
+      <figure style="margin:0">
+        <img class="fig" src="/figures/03_扁平8类_最优模型混淆矩阵.png" alt="扁平8类混淆矩阵" />
+        <figcaption style="font-size:12px;color:var(--muted);text-align:center;margin-top:7px">
+          图 2　扁平 8 类最优模型（MobileNetV3-Large）混淆矩阵
+        </figcaption>
+      </figure>
+    </div>
+    <div class="fig-row" style="margin-top:16px">
+      <figure style="margin:0">
+        <img class="fig" src="/figures/09_两级_端到端混淆矩阵.png" alt="级联端到端混淆矩阵" />
+        <figcaption style="font-size:12px;color:var(--muted);text-align:center;margin-top:7px">
+          图 3　两级级联端到端混淆矩阵（94.82%）
+        </figcaption>
+      </figure>
+      <figure style="margin:0">
+        <img class="fig" src="/figures/10_两级_各阶段准确率.png" alt="各阶段准确率" />
+        <figcaption style="font-size:12px;color:var(--muted);text-align:center;margin-top:7px">
+          图 4　级联各阶段准确率对比
+        </figcaption>
+      </figure>
+    </div>
+  </div>
+</div>
+{% endblock %}
