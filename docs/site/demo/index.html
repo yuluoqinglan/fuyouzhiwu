@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8" />
@@ -189,7 +189,7 @@
         </div>
 
         <div class="samples">
-          <div class="t">示例图片（点击直接试用，含真人 1 张与 7 类伪造材料各 1 张）</div>
+          <div class="t">示例图片（点击选中，再按「开始识别」；含真人 1 张与 7 类伪造材料各 1 张）</div>
           <div class="thumbs" id="thumbs"></div>
         </div>
       </div>
@@ -205,7 +205,7 @@
         <div class="verdict idle" id="verdict">
           <div>
             <div class="l">等待输入</div>
-            <div class="s">上传一张指纹图，或点左侧示例图片</div>
+            <div class="s">选择一张指纹图或示例图，再点「开始识别」</div>
           </div>
         </div>
 
@@ -399,7 +399,7 @@ async function initModels() {
     // ?sample=Gelatin_明胶.jpg 直接跑一张示例（方便分享与自动化验证）
     const want = new URLSearchParams(location.search).get("sample");
     if (want && SAMPLE_CLASS[want]) {
-      loadSample(want);
+      loadSample(want, true);
     } else if (currentImage) {
       run();
     }
@@ -535,11 +535,11 @@ function bindDrop() {
     $("fileName").textContent = "";
     $("latency").textContent = "—";
     $("verdict").className = "verdict idle";
-    $("verdict").innerHTML = `<div><div class="l">等待输入</div><div class="s">上传一张指纹图，或点左侧示例图片</div></div>`;
+    $("verdict").innerHTML = `<div><div class="l">等待输入</div><div class="s">选择一张指纹图或示例图，再点「开始识别」</div></div>`;
     $("l1line").textContent = "—"; $("l2line").textContent = "—";
     $("pbar1").style.width = "0%"; $("top3").innerHTML = "";
     document.querySelectorAll(".thumb").forEach((t) => t.classList.remove("sel"));
-    $("run").disabled = !sessions.l1;
+    $("run").disabled = true;      // 没有图片就不允许识别
   });
 
   $("thr").addEventListener("input", (e) => {
@@ -558,12 +558,12 @@ function loadFile(f) {
     $("preview").style.display = "block";
     $("fileName").textContent = `${f.name} · ${img.naturalWidth}×${img.naturalHeight}`;
     $("run").disabled = !sessions.l1;
-    if (sessions.l1 && sessions.l2) run();
+    setPending();                       // 只载入预览，等用户点「开始识别」
   };
   img.src = url;
 }
 
-function loadSample(name) {
+function loadSample(name, autorun) {
   const img = new Image();
   img.crossOrigin = "anonymous";
   img.onload = () => {
@@ -571,9 +571,25 @@ function loadSample(name) {
     $("preview").src = img.src;
     $("preview").style.display = "block";
     $("fileName").textContent = `${name} · ${img.naturalWidth}×${img.naturalHeight}`;
-    if (sessions.l1 && sessions.l2) run();
+    $("run").disabled = !sessions.l1;
+    setPending();
+    if (autorun && sessions.l1 && sessions.l2) run();   // 仅 ?sample= 深链自动跑
   };
   img.src = `../assets/samples/${encodeURIComponent(name)}`;
+}
+
+/* 载入图片后的待识别状态：不抢跑，明确提示「点按钮」 */
+function setPending() {
+  lastProbs = null;
+  $("latency").textContent = "—";
+  $("verdict").className = "verdict idle";
+  $("verdict").innerHTML =
+    `<div><div class="l">图片已载入</div>
+      <div class="s">${sessions.l1 && sessions.l2 ? "点击「开始识别」运行两级模型" : "模型还在加载，加载完成后即可识别"}</div></div>`;
+  $("l1line").textContent = "—";
+  $("l2line").textContent = "—";
+  $("pbar1").style.width = "0%";
+  $("top3").innerHTML = "";
 }
 
 function bindSamples() {
@@ -581,7 +597,7 @@ function bindSamples() {
   Object.keys(SAMPLE_CLASS).forEach((name) => {
     const d = document.createElement("div");
     d.className = "thumb";
-    d.title = `${SAMPLE_CLASS[name]}｜点击直接用这张图推理`;
+    d.title = `${SAMPLE_CLASS[name]}｜点击选中后，按「开始识别」`;
     d.innerHTML = `<img src="../assets/samples/${encodeURIComponent(name)}" alt="${SAMPLE_CLASS[name]}" />`;
     d.addEventListener("click", () => {
       document.querySelectorAll(".thumb").forEach((t) => t.classList.remove("sel"));
