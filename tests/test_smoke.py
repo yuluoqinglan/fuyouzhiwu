@@ -58,6 +58,36 @@ def test_eval_transform() -> None:
         print(f"  ✔ transform[{mode:<7}] -> {tuple(x.shape)}")
 
 
+def test_gradcam() -> None:
+    """Grad-CAM：能定位卷积层、输出与输入同尺寸、值域归一化、伪彩正常。"""
+    from fplib import GradCAM
+    from fplib.gradcam import jet_colormap
+
+    m = build_model("resnet18", num_classes=4, pretrained=False).eval()
+    cam_fn = GradCAM(m, "resnet18")
+    cam = cam_fn.compute(torch.randn(1, 3, 224, 224), class_idx=0)
+    assert cam.shape == (224, 224), f"cam 形状 {cam.shape}"
+    assert 0.0 <= float(cam.min()) and float(cam.max()) <= 1.0 + 1e-6
+    rgb = jet_colormap(cam)
+    assert rgb.shape == (224, 224, 3) and rgb.dtype.name == "uint8"
+    print(f"  ✔ Grad-CAM cam={cam.shape} 值域[{cam.min():.2f},{cam.max():.2f}] 伪彩={rgb.shape}")
+
+
+def test_flask_routes() -> None:
+    """Flask 应用：路由齐全，且导入时不加载权重（懒加载）。"""
+    from server.app import app as flask_app
+
+    rules = {r.rule for r in flask_app.url_map.iter_rules()}
+    need = ["/", "/history", "/model", "/about", "/docs",
+            "/api/predict", "/api/predict/batch", "/api/records",
+            "/api/records/export", "/api/stats", "/health"]
+    missing = [u for u in need if u not in rules]
+    assert not missing, f"缺少路由: {missing}"
+    from server.app import state
+    assert state.predictor is None, "导入阶段不应加载模型"
+    print(f"  ✔ Flask 路由 {len(rules)} 条齐全，模型保持懒加载")
+
+
 def test_predictor_if_checkpoint_exists() -> None:
     cands = [
         ROOT / "runs" / "two_stage_L1" / "efficientnet_b0" / "best.pt",
@@ -84,6 +114,8 @@ def main() -> int:
         ("支持的骨干列表", test_supported_models_list),
         ("模型构建与前向", test_build_model_forward),
         ("预处理形状", test_eval_transform),
+        ("Grad-CAM 可解释性", test_gradcam),
+        ("Flask 路由", test_flask_routes),
         ("推理器（若有权重）", test_predictor_if_checkpoint_exists),
     ]
     failed = 0

@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}接口文档 · 指纹活体检测系统{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>接口文档</h1>
+    <div class="sub">系统后端基于 Flask 实现，全部推理能力以 JSON 接口形式提供，可脱离网页直接调用</div>
+  </div>
+  <div class="badge">Flask · PyTorch</div>
+</div>
+
+<div class="card">
+  <div class="hd"><h2>服务状态</h2><span class="hint">GET /health</span></div>
+  <div class="bd">
+    <pre class="mono" style="background:var(--bg-2);padding:14px;border-radius:10px;overflow:auto;font-size:12.5px;line-height:1.65">curl http://127.0.0.1:8000/health</pre>
+    <div style="font-size:12.5px;color:var(--muted);margin-top:10px">
+      返回模型组合、参数量、设备、类别顺序、活体阈值、Grad-CAM 开关与加载耗时。
+    </div>
+  </div>
+</div>
+
+<div class="card" style="margin-top:18px">
+  <div class="hd"><h2>接口一览</h2><span class="hint">共 12 个</span></div>
+  <table>
+    <thead>
+      <tr><th style="width:88px">方法</th><th style="width:250px">路径</th><th>说明</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><span class="tag live">POST</span></td><td class="mono">/api/predict</td><td>单张识别。表单字段 <code>file</code>、<code>threshold</code>（可选）、<code>with_cam</code>（可选，默认 1）</td></tr>
+      <tr><td><span class="tag live">POST</span></td><td class="mono">/api/predict/batch</td><td>批量识别，字段 <code>files</code>（最多 50 张），返回汇总统计</td></tr>
+      <tr><td><span class="tag">GET</span></td><td class="mono">/health</td><td>服务与模型状态</td></tr>
+      <tr><td><span class="tag">GET</span></td><td class="mono">/api/metrics</td><td>测试集指标（含扁平 8 类、两级、LOSO）</td></tr>
+      <tr><td><span class="tag">GET</span></td><td class="mono">/api/records</td><td>历史记录分页，参数 <code>page</code>、<code>size</code>、<code>label</code></td></tr>
+      <tr><td><span class="tag">GET</span></td><td class="mono">/api/stats</td><td>统计卡片（总数、真人、伪造、平均耗时）</td></tr>
+      <tr><td><span class="tag">GET</span></td><td class="mono">/api/records/export</td><td>导出 CSV（UTF-8 BOM，Excel 可直接打开）</td></tr>
+      <tr><td><span class="tag">GET</span></td><td class="mono">/api/samples</td><td>示例图片列表</td></tr>
+      <tr><td><span class="tag bad">DELETE</span></td><td class="mono">/api/records/&lt;id&gt;</td><td>删除一条记录</td></tr>
+      <tr><td><span class="tag bad">DELETE</span></td><td class="mono">/api/records</td><td>清空全部记录</td></tr>
+      <tr><td><span class="tag">GET</span></td><td class="mono">/uploads/&lt;name&gt;</td><td>识别缩略图</td></tr>
+      <tr><td><span class="tag">GET</span></td><td class="mono">/figures/&lt;name&gt;</td><td>论文图表静态资源</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="card" style="margin-top:18px">
+  <div class="hd"><h2>单张识别示例</h2><span class="hint">含 Grad-CAM 返回结构</span></div>
+  <div class="bd">
+<pre class="mono" style="background:var(--bg-2);padding:14px;border-radius:10px;overflow:auto;font-size:12.5px;line-height:1.7">curl -F "file=@finger.jpg" -F "threshold=0.5" http://127.0.0.1:8000/api/predict
+
+{
+  "is_live": false,
+  "stage1": {"label": "伪造指模", "p_real": 0.0436, "p_fake": 0.9564, "threshold": 0.5},
+  "pred": "WoodGlue_木胶",
+  "pred_zh": "木胶（伪造）",
+  "conf": 0.9153,
+  "topk": [{"label": "WoodGlue_木胶", "name_zh": "木胶（伪造）", "prob": 0.9153}, ...],
+  "latency_ms": 41.9,
+  "gradcam": {
+    "available": true,
+    "liveness": {"label": "伪造指模", "gray": "data:image/png;base64,...",
+                 "heat": "data:image/png;base64,...", "overlay": "data:image/png;base64,..."},
+    "material": {"label": "木胶（伪造）", "gray": "...", "heat": "...", "overlay": "..."}
+  }
+}</pre>
+    <div style="font-size:12.5px;color:var(--muted);margin-top:10px;line-height:1.7">
+      <code>gradcam</code> 中三张图为 PNG 的 data URI，前端可直接放进 <code>&lt;img src&gt;</code>；
+      判为真人时 <code>material</code> 为 <code>null</code>（第二级不触发）。
+    </div>
+  </div>
+</div>
+
+<div class="card" style="margin-top:18px">
+  <div class="hd"><h2>Python 调用</h2><span class="hint">不经 Web 也可用</span></div>
+  <div class="bd">
+<pre class="mono" style="background:var(--bg-2);padding:14px;border-radius:10px;overflow:auto;font-size:12.5px;line-height:1.7">from fplib import CascadePredictor
+from PIL import Image
+
+p = CascadePredictor("runs/two_stage_L1/efficientnet_b0/best.pt",
+                     "runs/two_stage_L2/efficientnet_b0/best.pt")
+img = Image.open("finger.jpg")
+
+print(p.predict(img))            # 判定 + 材料 Top-3
+print(p.gradcam(img)["overlay"]) # Grad-CAM（data URI）</pre>
+  </div>
+</div>
+{% endblock %}

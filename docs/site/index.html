@@ -28,7 +28,7 @@ body{
   font-size:15px;line-height:1.7;-webkit-font-smoothing:antialiased;
 }
 a{color:inherit;text-decoration:none}
-img{max-width:100%;display:block}
+img{max-width:100%;height:auto;display:block}
 .wrap{max-width:var(--maxw);margin:0 auto;padding:0 24px}
 .mono{font-family:var(--mono)}
 
@@ -554,8 +554,9 @@ footer a{color:#B9C6DA} footer a:hover{color:var(--gold)}
       <div class="idx">05 / ENGINEERING</div>
       <h2>工程实现</h2>
       <p>
-        论文之外另有一套可运行的推理系统：FastAPI 服务 + 网页前端 + SQLite 记录，
-        支持单张/批量识别、阈值在线调节、历史追溯与 CSV 导出。
+        论文之外另有一套可运行的推理系统：<b>Flask</b> 服务 + 网页前端 + SQLite 记录，
+        支持单张/批量识别、阈值在线调节、历史追溯与 CSV 导出，
+        并把 Grad-CAM 热力图与判定结果一起返回——模型看到哪里，一眼可见。
       </p>
     </div>
 
@@ -566,17 +567,20 @@ footer a{color:#B9C6DA} footer a:hover{color:var(--gold)}
 <pre><span class="c"># 安装依赖</span>
 pip install -r requirements.txt
 
-<span class="c"># 启动 Web 系统</span>
-python -m uvicorn server.app:app --port 8000
+<span class="c"># 启动 Web 系统（Flask）</span>
+python server/app.py                       <span class="c"># http://127.0.0.1:8000</span>
 
 <span class="c"># 命令行推理（无需启动服务）</span>
 python predict.py --dir data/demo
+
+<span class="c"># 重新生成 Grad-CAM 图纸</span>
+python scripts/make_gradcam_figure.py
 
 <span class="c"># 冒烟测试</span>
 python tests/test_smoke.py</pre>
           <div class="chips" style="margin-top:16px">
             <span class="chip"><b>PyTorch</b> 2.4.1</span>
-            <span class="chip"><b>FastAPI</b> 0.165</span>
+            <span class="chip"><b>Flask</b> 3.1</span>
             <span class="chip"><b>Jinja2</b> 3.1</span>
             <span class="chip"><b>SQLite</b></span>
             <span class="chip"><b>torchvision</b> 0.19</span>
@@ -586,18 +590,20 @@ python tests/test_smoke.py</pre>
       </div>
 
       <div class="card">
-        <div class="hd"><h3>项目结构</h3><span class="hint">62 个文件 · 2.9 MB</span></div>
+        <div class="hd"><h3>项目结构</h3><span class="hint">98 个文件 · 9.2 MB</span></div>
         <div class="bd">
 <pre>fuyouzhiwu/
 ├── <span class="k">fplib/</span>            模型封装与预处理
-├── <span class="k">scripts/</span>          训练 / 评估 / 数据构建
-├── <span class="k">server/</span>           Web 系统（FastAPI）
+│   ├── predictor.py 两级级联推理封装
+│   └── gradcam.py   Grad-CAM 可解释性
+├── <span class="k">scripts/</span>          训练 / 评估 / 数据构建 / 出图
+├── <span class="k">server/</span>           Web 系统（Flask）
 │   ├── app.py       页面与接口
 │   ├── db.py        SQLite 记录存储
 │   ├── templates/   Jinja2 模板
 │   └── static/      样式与前端脚本
 ├── <span class="k">runs/</span>            权重、日志、指标
-├── <span class="k">docs/</span>            实验报告与图表
+├── <span class="k">docs/</span>            实验报告、图表与作品集页
 ├── tests/           冒烟测试
 ├── predict.py       命令行推理
 └── requirements.txt</pre>
@@ -621,14 +627,32 @@ python tests/test_smoke.py</pre>
               <td>MD5 跨集审计，确认训练集与测试集零重叠（曾有数据集因此虚高 2 个点）</td></tr>
             <tr><td>显存不足</td>
               <td>4 GB 显卡上采用 AMP + 梯度裁剪 + batch 自适应降级</td></tr>
+            <tr><td>Grad-CAM 与推理不同源</td>
+              <td>热力图复用同一次前向的特征图，判定类别即解释类别，不做二次推理</td></tr>
+            <tr><td>多线程争用显存</td>
+              <td>推理与 Grad-CAM 共用一把锁串行执行，避免 Flask 多请求同时建计算图</td></tr>
           </tbody>
         </table>
       </div>
     </div>
+
+    <div class="reveal" style="margin-top:20px">
+      <div class="fig" style="margin-bottom:20px">
+        <img src="assets/15_系统运行主界面.png" width="1400" height="1283"
+             alt="Flask 版指纹活体检测系统主界面：上传、两级判定、材料 Top-3 与 Grad-CAM" />
+        <div class="cap">图 8　系统运行主界面（Flask）：上传指纹 → 两级判定 → 材料 Top-3 → 两组 Grad-CAM 与耗时</div>
+      </div>
+      <div class="fig">
+        <img src="assets/14_GradCAM关注区域.png" width="1200" height="1608"
+             alt="四类样本的 Grad-CAM 热力图与叠加结果" />
+        <div class="cap">
+          图 7　Grad-CAM 关注区域：真人样本聚焦脊线连续的中心区，伪造样本则被模具边缘、气泡与反光区域激活——
+          这正是人工判活的依据，说明模型学到的是判别性线索而非数据偏置。
+        </div>
+      </div>
+    </div>
   </div>
 </section>
-
-<!-- ============================ 页脚 ============================ -->
 <footer>
   <div class="wrap">
     <div class="grid">
@@ -645,7 +669,8 @@ python tests/test_smoke.py</pre>
         <ul>
           <li>PyTorch / torchvision</li>
           <li>EfficientNet · MobileNetV3 · ResNet</li>
-          <li>FastAPI · Jinja2 · SQLite</li>
+          <li>Flask · Jinja2 · SQLite</li>
+          <li>Grad-CAM 可解释性可视化</li>
         </ul>
       </div>
       <div>

@@ -43,7 +43,8 @@
    在同一划分、同一超参下对比；
 2. **两级（级联）分类**：先判"真人 / 伪造"，再对伪造样本判材料，直接给出活体检测行业口径的
    **FAR / FRR**；
-3. **演示系统**：FastAPI + 网页界面，上传指纹图即返回活体结论、伪造材料与置信度。
+3. **演示系统**：Flask + 网页界面，上传指纹图即返回活体结论、伪造材料与置信度，
+   并用 **Grad-CAM** 给出模型关注区域（判定依据可视化）。
 
 **核心结论**：扁平 8 类 **95.35%**、两级级联端到端 **94.82%**、跨设备（留一传感器）平均 **60.28%**。
 同域准确率真实且无泄漏（标签打乱实验验证），但跨设备掉点显著 —— 两者都在本项目中被完整报告。
@@ -113,10 +114,13 @@ fuyouzhiwu/
 ├─ predict.py                    # 命令行推理（级联 / 扁平，单图 / 批量）
 ├─ fplib/                        # 共享推理库
 │  ├─ __init__.py
-│  └─ predictor.py               # SingleStagePredictor / CascadePredictor
-├─ server/                       # 演示系统（FastAPI + 网页）
-│  ├─ app.py                     # 接口：/health /api/predict /api/metrics
-│  ├─ index.html                 # 上传界面
+│  ├─ predictor.py               # SingleStagePredictor / CascadePredictor
+│  └─ gradcam.py                 # Grad-CAM 可解释性（判定依据热力图）
+├─ server/                       # 演示系统（Flask 3 + 网页 + SQLite）
+│  ├─ app.py                     # 页面路由与 JSON 接口 / Grad-CAM 可视化
+│  ├─ db.py                      # 识别记录（SQLite）
+│  ├─ templates/                 # index / history / model / about / docs / error
+│  ├─ static/                    # style.css / detect.js
 │  └─ README.md
 ├─ scripts/
 │  ├─ hf_download_ranges.py      # 分块并行下载（HTTP Range，比逐文件快 20–40 倍）
@@ -130,18 +134,21 @@ fuyouzhiwu/
 │  ├─ eval_cascade.py            # 级联评估（FAR / FRR / 端到端 / 混淆矩阵）
 │  ├─ build_loso.py              # 留一传感器数据集构建
 │  ├─ make_loso_figures.py       # LOSO 汇总图
-│  └─ make_fp_overview.py        # 类别样张总览图
+│  ├─ make_fp_overview.py        # 类别样张总览图
+│  ├─ make_gradcam_figure.py     # 论文图纸「图7 Grad-CAM 关注区域」
+│  └─ build_site_data.py         # 生成作品集页的真实推理数据
 ├─ docs/
 │  ├─ 数据与划分说明.md
 │  ├─ 实验报告-扁平8类.md
 │  ├─ 实验报告-两级分类.md
 │  ├─ 实验报告-LivDet2011五类.md
 │  ├─ 跨设备泛化-LOSO.md
-│  ├─ figures/                   # 全部结果图（13 张）
-│  └─ metrics/                   # 测试集指标 JSON
+│  ├─ figures/                   # 全部结果图（含图7 Grad-CAM、图8 系统界面）
+│  ├─ metrics/                   # 测试集指标 JSON
+│  └─ site/                      # 在线作品集页（GitHub Pages）
 ├─ data/demo/                    # 8 张演示样张（每类 1 张）
 ├─ tests/
-│  └─ test_smoke.py              # 冒烟测试（构建模型 / 前向 / checkpoint 加载）
+│  └─ test_smoke.py              # 冒烟测试（模型前向 / Grad-CAM / Flask 路由）
 ├─ requirements.txt
 ├─ LICENSE
 └─ README.md
@@ -159,7 +166,7 @@ fuyouzhiwu/
 | Python | 3.10 ~ 3.12（实测 3.12.6） |
 | PyTorch | 2.4.1+cu118 / torchvision 0.19.1+cu118（实测；CPU 版亦可跑推理） |
 | GPU | 可选。实测 RTX 3050 Laptop **4 GB 显存**可训全部模型（batch 32，OOM 时自动降档） |
-| 其它 | Pillow、NumPy、Matplotlib、scikit-learn、pandas、FastAPI、uvicorn |
+| 其它 | Pillow、NumPy、Matplotlib、scikit-learn、pandas、Flask |
 
 安装：
 
@@ -271,28 +278,53 @@ python predict.py --image x.png --device cpu --live-threshold 0.8
 ### 5. 演示系统
 
 ```bash
-python -m uvicorn server.app:app --host 127.0.0.1 --port 8000
+python server/app.py
 # 浏览器打开 http://127.0.0.1:8000
 ```
 
 | 接口 | 说明 |
 |---|---|
-| `GET /` | 上传界面（拖拽 / 点击选图） |
-| `GET /health` | 模型、类别、设备、预处理、加载耗时 |
-| `POST /api/predict` | 上传图片 → `{is_live, pred_zh, conf, stage1, topk, latency_ms}` |
+| `GET /` | 上传界面（拖拽 / 点击选图，实时阈值滑块） |
+| `GET /health` | 模型、类别、设备、预处理、加载耗时、Grad-CAM 是否可用 |
+| `POST /api/predict` | 上传图片 → `{is_live, pred_zh, conf, stage1, topk, gradcam, latency_ms}` |
+| `POST /api/predict/batch` | 批量识别（最多 50 张） |
+| `GET /api/records` | 历史记录（分页 / 按标签筛选），可导出 CSV |
 | `GET /api/metrics` | 读取测试集指标 |
-| `GET /docs` | 自动生成的 Swagger 文档 |
+| `GET /docs` | 接口文档页（含 curl 示例与 Grad-CAM 返回结构） |
 
-环境变量：`FP_MODE=cascade|flat`（默认 cascade）、`FP_DEVICE=cuda|cpu`、`FP_LIVE_THRESHOLD=0.5`。
+`gradcam` 字段返回两个面板，每个含 `gray / heat / overlay` 三张 PNG 的 data URI：
+- `liveness`：一级判定的关注区域（真人 / 伪造指模）
+- `material`：二级判定的关注区域（具体伪造材料），判为真人时为 `null`
+
+环境变量：`FP_MODE=cascade|flat`（默认 cascade）、`FP_DEVICE=cuda|cpu`、
+`FP_LIVE_THRESHOLD=0.5`、`FP_CAM=1`（设为 `0` 关闭热力图以省显存）。
 
 > 权重缺失时服务会报错退出。请先训练，或把权重放到 `server/weights/`
 > （`l1_best.pt` / `l2_best.pt` / `best.pt`）。
 
-### 6. 冒烟测试
+### 6. Grad-CAM 图纸与系统截图
+
+```bash
+python scripts/make_gradcam_figure.py     # → docs/figures/图7-GradCAM关注区域.png
+```
+
+<div align="center">
+  <img src="docs/figures/图7-GradCAM关注区域.png" width="82%" alt="Grad-CAM 关注区域" />
+  <div><i>图 7　Grad-CAM 关注区域：真人样本聚焦脊线中心区，伪造样本被模具边缘、气泡与反光激活</i></div>
+</div>
+
+<div align="center">
+  <img src="docs/figures/图8-系统运行主界面.png" width="88%" alt="系统运行主界面" />
+  <div><i>图 8　系统运行主界面（Flask）：两级判定 + 材料 Top-3 + 两组 Grad-CAM</i></div>
+</div>
+
+### 7. 冒烟测试
 
 ```bash
 python tests/test_smoke.py          # 不需要数据集与权重
 ```
+
+覆盖：模型构建与前向、checkpoint 加载、Grad-CAM 输出形状与值域、Flask 全部路由注册。
 
 ---
 
@@ -333,6 +365,13 @@ LivDet 官方划分不按受试者，同一手指的多次按压会跨 train/tes
 **4. 类别顺序只信 checkpoint**
 所有类别名保存在 `checkpoint["classes"]`，推理时直接读取，绝不依赖 ImageFolder 字母序 ——
 避免"训练时是 Latex，推理时按字母序变成 Gelatin"这种静默错误。
+
+**5. Grad-CAM 与判定同源**
+热力图复用判定的同一次前向（一级用 L1、二级用 L2），勾住 backbone 末层卷积特征，
+不是对整图再做一次无关的显著性计算。实测：真人样本的高响应集中在脊线连续的中心区，
+伪造样本则集中在模具边缘、气泡与反光处 —— 与人工判活的依据一致，
+说明模型学的是判别性线索而非背景偏置。单张热力图 263–295 ms（GPU），
+`FP_CAM=0` 可关闭以省显存。
 
 ---
 

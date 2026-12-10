@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}{{ code }} · 指纹活体检测系统{% endblock %}
+
+{% block content %}
+<div class="card" style="margin-top:40px">
+  <div class="hd"><h2>{{ code }}</h2><span class="hint">请求未能完成</span></div>
+  <div class="bd">
+    <div style="font-size:15px;line-height:1.8">{{ message }}</div>
+    <div style="margin-top:18px">
+      <a class="btn" href="/">返回检测页</a>
+      <a class="btn ghost" href="/docs">查看接口文档</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

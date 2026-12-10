@@ -59,3 +59,7 @@ preds*.csv
 _site_shot/
 *.log
 !requirements.txt
+
+# 临时截图/调试产物
+_tmp_*
+

@@ -1,4 +1,4 @@
-# 指纹活体检测 —— Python 依赖
+﻿# 指纹活体检测 —— Python 依赖
 # ============================================================================
 # 推荐 Python 3.10 ~ 3.12
 #
@@ -27,10 +27,9 @@ seaborn>=0.13.0
 pandas>=2.2.0
 scikit-learn>=1.5.0
 
-# ---- 演示服务（server/app.py，可省略，仅跑训练/评估时不需要）----
-fastapi>=0.110.0
-uvicorn[standard]>=0.29.0
-python-multipart>=0.0.9
+# ---- 演示服务（server/app.py，Flask + 内置 SQLite，可省略）----
+# 任务书要求「使用 Flask 搭建 Web 检测系统」
+Flask>=3.0.0
 
 # ---- 数据集构建（可选：从 HuggingFace 镜像下载 LivDet）----
 # 仅用标准库 urllib，无需额外依赖

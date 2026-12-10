@@ -56,7 +56,7 @@ python scripts/build_site_data.py
 ## 放到简历里怎么写
 
 > **基于深度学习的指纹活体检测与系统实现**（[在线演示](https://<用户名>.github.io/fuyouzhiwu/) · [源码](https://github.com/<用户名>/fuyouzhiwu)）
-> PyTorch · EfficientNet · FastAPI。基于 LivDet 2013 构建 8 分类活体检测系统，
+> PyTorch · EfficientNet · Flask · Grad-CAM。基于 LivDet 2013 构建 8 分类活体检测系统，
 > 采用两级级联架构，测试集活体检测准确率 98.80%（FAR 2.14% / FRR 0.67%），端到端 94.82%；
 > 独立完成数据处理、模型训练、跨设备泛化实验与 Web 推理系统实现。
 

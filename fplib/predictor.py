@@ -136,6 +136,7 @@ class SingleStagePredictor:
         self.tf = build_eval_transform(self.imgsz, self.aug_mode)
         self.max_side = max_side
         self.n_params_m = round(sum(p.numel() for p in self.model.parameters()) / 1e6, 2)
+        self._cam = None          # 懒加载：只有请 Grad-CAM 时才建钩子
 
         # 预热一次：首次前向含 cuDNN 自动调优，避免第一个请求异常慢
         with torch.inference_mode():
@@ -194,6 +195,30 @@ class SingleStagePredictor:
             "val_top1": self.val_top1,
             "epoch": self.epoch,
         }
+
+    # -------------------------------------------------------------- Grad-CAM
+    def gradcam(self, img: Image.Image, class_idx: int | None = None,
+                size: int = 320) -> dict[str, Any]:
+        """对指定类别做 Grad-CAM，返回可直接给前端的三张图（data URI）。
+
+        class_idx 为空时取概率最高的类别。
+        """
+        if self._cam is None:
+            from .gradcam import GradCAM
+            self._cam = GradCAM(self.model, self.model_name)
+
+        x = self._preprocess(img)
+        if class_idx is None:
+            probs = self.probabilities(img)
+            class_idx = int(probs.argmax().item())
+        cam = self._cam.compute(x, int(class_idx))
+
+        from .gradcam import build_payload
+        label = self.classes[int(class_idx)] if 0 <= int(class_idx) < len(self.classes) else "?"
+        payload = build_payload(img, cam, CLASS_ZH.get(label, label), size=size)
+        payload["class"] = label
+        payload["class_idx"] = int(class_idx)
+        return payload
 
 
 class CascadePredictor:
@@ -300,3 +325,30 @@ class CascadePredictor:
             "stage1": self.l1.info(),
             "stage2": self.l2.info(),
         }
+
+    # -------------------------------------------------------------- Grad-CAM
+    def gradcam(self, img: Image.Image, threshold: float | None = None,
+                size: int = 320) -> dict[str, Any]:
+        """两级各自的 Grad-CAM。
+
+        - 第一级：按本次阈值判定真/假，对**判定的那一类**做热力图；
+        - 第二级：仅当判为伪造时，对 L2 预测出的材料类别做热力图。
+
+        这样前端展示的两张图，正好对应“为什么判它是假”和“为什么是这种材料”。
+        """
+        thr = float(self.live_threshold if threshold is None else threshold)
+        p1 = self.l1.probabilities(img)
+        p_real = float(p1[self.real_idx])
+        is_live = p_real >= thr
+
+        cam1 = self.l1.gradcam(img, self.real_idx if is_live else self.fake_idx, size=size)
+        out: dict[str, Any] = {
+            "available": True,
+            "liveness": cam1,
+            "material": None,
+        }
+        if not is_live:
+            p2 = self.l2.probabilities(img)
+            idx2 = int(p2.argmax().item())
+            out["material"] = self.l2.gradcam(img, idx2, size=size)
+        return out

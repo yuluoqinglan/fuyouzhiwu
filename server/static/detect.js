@@ -89,7 +89,7 @@
 
     fetch('/api/predict', { method: 'POST', body: fd })
       .then(async r => {
-        if (!r.ok) throw new Error((await r.json()).detail || ('HTTP ' + r.status));
+        if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error || j.detail || ('HTTP ' + r.status)); }
         return r.json();
       })
       .then(res => {
@@ -138,6 +138,29 @@
 
     $('ms').textContent = res.latency_ms + ' ms';
     detailEl.style.display = 'block';
+    renderCam(res.gradcam);
+  }
+
+  /* ------------------------------------------------------------ Grad-CAM */
+  function camRow(title, cam) {
+    if (!cam || !cam.overlay) return '';
+    return `
+      <div class="camcap">${title}：<b>${cam.label || ''}</b></div>
+      <div class="camrow">
+        <figure><img src="${cam.gray}" alt="输入" /><figcaption>输入</figcaption></figure>
+        <figure><img src="${cam.heat}" alt="热力图" /><figcaption>热力图</figcaption></figure>
+        <figure><img src="${cam.overlay}" alt="叠加" /><figcaption>叠加</figcaption></figure>
+      </div>`;
+  }
+
+  function renderCam(g) {
+    const wrap = $('camWrap');
+    if (!g || !g.available) { wrap.style.display = 'none'; return; }
+    const html = camRow('第一级 · 活体检测', g.liveness) +
+                 (g.material ? camRow('第二级 · 材料识别', g.material) : '');
+    if (!html) { wrap.style.display = 'none'; return; }
+    $('camBody').innerHTML = html;
+    wrap.style.display = 'block';
   }
 
   /* ---------------------------------------------------------------- 批量识别 */
@@ -150,7 +173,7 @@
 
     fetch('/api/predict/batch', { method: 'POST', body: fd })
       .then(async r => {
-        if (!r.ok) throw new Error((await r.json()).detail || ('HTTP ' + r.status));
+        if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error || j.detail || ('HTTP ' + r.status)); }
         return r.json();
       })
       .then(data => {
@@ -208,5 +231,18 @@
     btnBatch.disabled = flag || picked.length < 2;
     if (msg) statusEl.textContent = msg;
     btnRun.textContent = flag ? '识别中…' : '开始识别';
+  }
+
+  /* ------------------------------------------------------------ 自动演示
+     ?demo=<示例图文件名> 打开即自动识别，便于答辩演示与截图。 */
+  const demoName = new URLSearchParams(location.search).get('demo');
+  if (demoName) {
+    fetch('/api/sample/' + encodeURIComponent(demoName))
+      .then(r => r.blob())
+      .then(b => {
+        takeFiles([new File([b], demoName, { type: b.type || 'image/jpeg' })]);
+        runOne(picked[0]);
+      })
+      .catch(() => { statusEl.textContent = '示例图加载失败：' + demoName; });
   }
 })();
