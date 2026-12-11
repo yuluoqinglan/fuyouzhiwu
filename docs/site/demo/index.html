@@ -252,8 +252,8 @@ const CFG = {
   mean: [0.485, 0.456, 0.406],
   std: [0.229, 0.224, 0.225],
   models: {
-    l1: { url: "./models/l1.onnx", label: "第一级 活体检测" },
-    l2: { url: "./models/l2.onnx", label: "第二级 材料识别" },
+    l1: { file: "l1.onnx", label: "第一级 活体检测" },
+    l2: { file: "l2.onnx", label: "第二级 材料识别" },
   },
   // 类别名（与 checkpoint 的 classes 字段一致，顺序不可改）
   L1_CLASSES: ["真人手指", "伪造指模"],
@@ -292,9 +292,18 @@ let busy = false;
 const ORT_VERSION = "1.16.3";
 const ORT_BASES = [
   "./vendor/",                                                              // 仓库内自带，离线可用
-  `https://cdn.jsdelivr.net/npm/onnxruntime-web@${ORT_VERSION}/dist/`,
+  `https://cdn.jsdelivr.net/npm/onnxruntime-web@${ORT_VERSION}/dist/`,     // jsDelivr（境内实测可用）
   `https://registry.npmmirror.com/onnxruntime-web/${ORT_VERSION}/files/dist/`,
 ];
+
+/* 模型文件的候选地址：本地优先（离线包/本地服务器），
+ * 部署到只放了页面的静态托管时自动回落到 GitHub CDN 镜像（带 CORS）。
+ * 两个仓库名都试：改名过渡期新旧路径都能命中。 */
+const MODEL_CDN = [
+  "https://cdn.jsdelivr.net/gh/yuluoqinglan/fingerprint-liveness@main/docs/site/demo/models/",
+  "https://cdn.jsdelivr.net/gh/yuluoqinglan/fuyouzhiwu@main/docs/site/demo/models/",
+];
+const modelUrls = (file) => ["./models/" + file, ...MODEL_CDN.map((b) => b + file)];
 
 function loadScript(src) {
   return new Promise((resolve, reject) => {
@@ -323,7 +332,19 @@ async function loadOrt() {
   throw lastErr || new Error("onnxruntime-web 加载失败");
 }
 
-/* ---------------- 模型加载（带缓存与进度） ---------------- */
+/* ---------------- 模型加载（本地优先，CDN 回落，带缓存与进度） ---------------- */
+async function fetchModel(urls, onProgress) {
+  let lastErr = null;
+  for (const url of urls) {
+    try {
+      return await fetchWithCache(url, onProgress);
+    } catch (e) {
+      lastErr = e;
+    }
+  }
+  throw lastErr || new Error("模型加载失败");
+}
+
 async function fetchWithCache(url, onProgress) {
   const cacheName = "fp-liveness-models-v1";
   let cache = null;
@@ -339,6 +360,10 @@ async function fetchWithCache(url, onProgress) {
   }
   const resp = await fetch(url);
   if (!resp.ok) throw new Error(`${url} 加载失败 (${resp.status})`);
+  // 有的静态托管（如 Cloudflare Pages 未配 404 时）会把不存在的路径回落成 index.html 并回 200，
+  // 直接喂给 ORT 会报 "protobuf parsing failed"。这里按 MIME 与首字节挡掉 HTML。
+  const ctype = (resp.headers.get("content-type") || "").toLowerCase();
+  if (ctype.includes("text/html")) throw new Error(`${url} 返回的是 HTML，不是模型文件`);
   const total = Number(resp.headers.get("content-length")) || 0;
   if (!onProgress || !total || !resp.body) {
     const buf = await resp.arrayBuffer();
@@ -387,7 +412,7 @@ async function initModels() {
 
     for (const key of ["l1", "l2"]) {
       setState(`加载${CFG.models[key].label}模型…`, "load");
-      const buf = await fetchWithCache(CFG.models[key].url, (got, total) => setProgress(got / total));
+      const buf = await fetchModel(modelUrls(CFG.models[key].file), (got, total) => setProgress(got / total));
       sessions[key] = await ort.InferenceSession.create(buf, {
         executionProviders: ["wasm"],
         graphOptimizationLevel: "all",
