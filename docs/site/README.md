@@ -1,4 +1,4 @@
-# 作品集展示页（GitHub Pages）
+﻿# 作品集展示页（GitHub Pages）
 
 这是可以放在简历里的**在线作品链接**：一个纯静态页面，把项目讲清楚——
 做什么、怎么做、结果如何、代码在哪。
@@ -128,3 +128,6 @@ python scripts/build_site_data.py
 
 由 .github/workflows/pages.yml 在 main 分支推送后自动部署。
 
+> 境内可直连入口（Cloudflare Pages）：<https://fingerprint-liveness.pages.dev/>
+> 在线试跑：<https://fingerprint-liveness.pages.dev/demo/>
+> GitHub Pages 作为镜像保留：<https://yuluoqinglan.github.io/fingerprint-liveness/>
