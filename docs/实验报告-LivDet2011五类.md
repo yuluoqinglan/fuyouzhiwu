@@ -109,7 +109,7 @@ ResNet50（23.52M）反而最差（94.78%），说明该任务不需要深模型
 
 ## 三、产出文件
 
-📁 `D:\毕设代码\fuyouzhiwu\runs\fp5_3models\eval\`
+📁 `D:\毕设代码\fingerprint-liveness\runs\fp5_3models\eval\`
 
 | 文件 | 内容 |
 |---|---|
@@ -128,7 +128,7 @@ ResNet50（23.52M）反而最差（94.78%），说明该任务不需要深模型
 | `livdet5\dataset_info.json` | 数据集元数据 |
 | `livdet5\metadata.csv` | 每张图的 设备/受试者/材料/类别 |
 
-📁 `D:\毕设代码\fuyouzhiwu\`
+📁 `D:\毕设代码\fingerprint-liveness\`
 
 | 文件 | 内容 |
 |---|---|
@@ -145,7 +145,7 @@ ResNet50（23.52M）反而最差（94.78%），说明该任务不需要深模型
 
 ```powershell
 $vpy = "D:\毕设代码\rice_cls\.venv\Scripts\python.exe"
-$dst = "D:\毕设代码\fuyouzhiwu"
+$dst = "D:\毕设代码\fingerprint-liveness"
 
 # 1) 下载（分块并行，单文件必须用这个）
 & $vpy "$dst\scripts\hf_download_ranges.py" `

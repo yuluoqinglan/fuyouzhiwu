@@ -10,7 +10,7 @@
 ![Task](https://img.shields.io/badge/Task-Image%20Classification-1F3864)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
-**在线作品集：<https://yuluoqinglan.github.io/fuyouzhiwu/>**
+**在线作品集：<https://yuluoqinglan.github.io/fingerprint-liveness/>**
 
 </div>
 
@@ -115,7 +115,7 @@
 ## 项目结构
 
 ```
-fuyouzhiwu/
+fingerprint-liveness/
 ├─ predict.py                    # 命令行推理（级联 / 扁平，单图 / 批量）
 ├─ fplib/                        # 共享推理库
 │  ├─ __init__.py
@@ -457,7 +457,7 @@ python scripts/check_demo_web.py                                # 用真实浏�
 ## 上传到 GitHub
 
 ```bash
-cd fuyouzhiwu
+cd fingerprint-liveness
 git init -b main
 git add .
 git commit -m "feat: 指纹活体检测 8 类分类 + 两级级联实验 + 演示系统"

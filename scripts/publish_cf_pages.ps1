@@ -1,5 +1,5 @@
-﻿param(
-    [string]$Project = "fuyouzhiwu",
+param(
+    [string]$Project = "fingerprint-liveness",
     [string]$Dir = "",
     [string]$Branch = "main"
 )

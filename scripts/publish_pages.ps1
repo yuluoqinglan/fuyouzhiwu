@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env pwsh
+#!/usr/bin/env pwsh
 <#
 .SYNOPSIS
     把当前仓库推送到 GitHub，并给出 GitHub Pages 作品集链接。
@@ -8,14 +8,14 @@
 
 .EXAMPLE
     pwsh scripts/publish_pages.ps1
-    pwsh scripts/publish_pages.ps1 -RepoUrl https://github.com/yuluoqinglan/fuyouzhiwu.git
+    pwsh scripts/publish_pages.ps1 -RepoUrl https://github.com/yuluoqinglan/fingerprint-liveness.git
 
 .NOTES
     HTTPS 推送时会弹出登录窗口（Git Credential Manager），
     用浏览器登录 GitHub 授权即可，不需要手动输入 token。
 #>
 param(
-    [string]$RepoUrl = "https://github.com/yuluoqinglan/fuyouzhiwu.git",
+    [string]$RepoUrl = "https://github.com/yuluoqinglan/fingerprint-liveness.git",
     [string]$Branch  = "main"
 )
 
@@ -33,7 +33,7 @@ try {
     Write-Host "==> 仓库目录: $root" -ForegroundColor Cyan
 
     if (-not (Test-Path (Join-Path $root ".git"))) {
-        throw "这里不是 git 仓库：请确认在 fuyouzhiwu 目录下运行。"
+        throw "这里不是 git 仓库：请确认在 fingerprint-liveness 目录下运行。"
     }
 
     $current = (& $git rev-parse --abbrev-ref HEAD).Trim()

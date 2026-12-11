@@ -43,8 +43,8 @@ A: 确认是通过 http://localhost:8765/ 访问，而不是直接双击 index.h
 
 Q: 想给别人看，但不想给文件？
 A: 见线上版：
-      作品集  https://yuluoqinglan.github.io/fuyouzhiwu/
-      试跑    https://yuluoqinglan.github.io/fuyouzhiwu/demo/
+      作品集  https://yuluoqinglan.github.io/fingerprint-liveness/
+      试跑    https://yuluoqinglan.github.io/fingerprint-liveness/demo/
    线上版在境内网络下可能需要代理，速度取决于网络环境。
 
 五、技术说明

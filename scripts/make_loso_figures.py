@@ -47,7 +47,7 @@ def load(runs: Path):
 
 def main():
     runs = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(
-        r"D:\毕设代码\fuyouzhiwu\runs")
+        r"D:\毕设代码\fingerprint-liveness\runs")
     res = load(runs)
     if not res:
         print("没有可用的 loso_* 结果")

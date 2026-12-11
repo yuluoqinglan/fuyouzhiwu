@@ -3,7 +3,7 @@
 这是可以放在简历里的**在线作品链接**：一个纯静态页面，把项目讲清楚——
 做什么、怎么做、结果如何、代码在哪。
 
-线上地址（部署后）：`https://<你的用户名>.github.io/fuyouzhiwu/`
+线上地址（部署后）：`https://<你的用户名>.github.io/fingerprint-liveness/`
 
 ## 目录
 
@@ -111,7 +111,7 @@ python scripts/build_site_data.py
 
 ## 放到简历里怎么写
 
-> **基于深度学习的指纹活体检测与系统实现**（[在线演示](https://<用户名>.github.io/fuyouzhiwu/) · [源码](https://github.com/<用户名>/fuyouzhiwu)）
+> **基于深度学习的指纹活体检测与系统实现**（[在线演示](https://<用户名>.github.io/fingerprint-liveness/) · [源码](https://github.com/<用户名>/fingerprint-liveness)）
 > PyTorch · EfficientNet · Flask · Grad-CAM。基于 LivDet 2013 构建 8 分类活体检测系统，
 > 采用两级级联架构，测试集活体检测准确率 98.80%（FAR 2.14% / FRR 0.67%），端到端 94.82%；
 > 独立完成数据处理、模型训练、跨设备泛化实验与 Web 推理系统实现。
@@ -123,8 +123,8 @@ python scripts/build_site_data.py
 
 ## 已部署地址
 
-- 作品集：<https://yuluoqinglan.github.io/fuyouzhiwu/>
-- 代码仓库：<https://github.com/yuluoqinglan/fuyouzhiwu>
+- 作品集：<https://yuluoqinglan.github.io/fingerprint-liveness/>
+- 代码仓库：<https://github.com/yuluoqinglan/fingerprint-liveness>
 
 由 .github/workflows/pages.yml 在 main 分支推送后自动部署。
 
