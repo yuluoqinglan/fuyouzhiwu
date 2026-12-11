@@ -402,6 +402,7 @@ LivDet 官方划分不按受试者，同一手指的多次按压会跨 train/tes
 | [`docs/跨设备泛化-LOSO.md`](docs/跨设备泛化-LOSO.md) | 留一传感器实验与讨论 |
 | [`server/README.md`](server/README.md) | 演示系统接口说明 |
 | [`docs/site/README.md`](docs/site/README.md) | 在线作品集页、浏览器端 ONNX 试跑与 GitHub Pages 部署说明 |
+| [`docs/部署-境内可用方案.md`](docs/部署-境内可用方案.md) | 境内免 VPN 打开：离线演示包 / Cloudflare Pages / 内网穿透 |
 
 ---
 
