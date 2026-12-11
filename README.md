@@ -10,7 +10,9 @@
 ![Task](https://img.shields.io/badge/Task-Image%20Classification-1F3864)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
-**在线作品集：<https://yuluoqinglan.github.io/fingerprint-liveness/>**
+**在线作品集（境内可直连）：<https://fingerprint-liveness.pages.dev/>**
+· [在线试跑](https://fingerprint-liveness.pages.dev/demo/) ·
+[备用镜像（GitHub Pages）](https://yuluoqinglan.github.io/fingerprint-liveness/)
 
 </div>
 

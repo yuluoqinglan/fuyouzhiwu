@@ -1,7 +1,8 @@
 ﻿param(
     [int]$Port = 0,
     [string]$Root = "",
-    [switch]$Lan
+    [switch]$Lan,
+    [switch]$NoBrowser
 )
 
 $ErrorActionPreference = "Stop"
@@ -69,7 +70,7 @@ Write-Host "   站点目录   : $Root"
 Write-Host "   关闭本窗口（或按 Ctrl+C）即可停止服务" -ForegroundColor DarkGray
 Write-Host ""
 
-Start-Process $url
+if (-not $NoBrowser) { Start-Process $url }
 
 while ($listener.IsListening) {
     $ctx = $null
@@ -77,6 +78,7 @@ while ($listener.IsListening) {
     $req = $ctx.Request
     $res = $ctx.Response
     try {
+        $noBody = ($req.HttpMethod -eq "HEAD")   # HEAD 请求不能写 body，否则 HttpListener 抛 ProtocolViolationException
         $rel = [System.Uri]::UnescapeDataString($req.Url.AbsolutePath).TrimStart('/')
         if ([string]::IsNullOrWhiteSpace($rel)) { $rel = "index.html" }
         $rel = $rel -replace '/', '\'
@@ -89,7 +91,7 @@ while ($listener.IsListening) {
             $res.ContentType = "text/plain; charset=utf-8"
             $body = [Text.Encoding]::UTF8.GetBytes("404 Not Found: /$($req.Url.AbsolutePath)")
             $res.ContentLength64 = $body.Length
-            $res.OutputStream.Write($body, 0, $body.Length)
+            if (-not $noBody) { $res.OutputStream.Write($body, 0, $body.Length) }
         }
         else {
             $real = (Resolve-Path $full).Path
@@ -98,7 +100,7 @@ while ($listener.IsListening) {
                 $res.ContentType = "text/plain; charset=utf-8"
                 $body = [Text.Encoding]::UTF8.GetBytes("403 Forbidden")
                 $res.ContentLength64 = $body.Length
-                $res.OutputStream.Write($body, 0, $body.Length)
+                if (-not $noBody) { $res.OutputStream.Write($body, 0, $body.Length) }
             }
             else {
                 $ext = [IO.Path]::GetExtension($real).ToLower()
@@ -107,7 +109,7 @@ while ($listener.IsListening) {
                 $res.ContentType = $ct
                 $res.ContentLength64 = $bytes.Length
                 $res.Headers.Add("Cache-Control", "no-cache")
-                $res.OutputStream.Write($bytes, 0, $bytes.Length)
+                if (-not $noBody) { $res.OutputStream.Write($bytes, 0, $bytes.Length) }
             }
         }
     }
